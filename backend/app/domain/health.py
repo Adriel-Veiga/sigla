@@ -48,7 +48,7 @@ def _count_label(count: int, singular: str, plural: str) -> str:
 
 def evaluate_contract_health(
     cycle: CycleSnapshot | None,
-    team: TeamSnapshot,
+    team: TeamSnapshot | None,
     today: date,
 ) -> tuple[HealthLevel, list[HealthReason]]:
     reasons: list[HealthReason] = []
@@ -121,7 +121,7 @@ def evaluate_contract_health(
                 )
             )
 
-    if team.allocated_headcount < team.expected_headcount:
+    if team is not None and team.allocated_headcount < team.expected_headcount:
         reasons.append(
             HealthReason(
                 "HEADCOUNT_BELOW_PLANNED",
@@ -131,7 +131,7 @@ def evaluate_contract_health(
             )
         )
 
-    if team.employees_with_pending_documents > 0:
+    if team is not None and team.employees_with_pending_documents > 0:
         employees_label = _count_label(
             team.employees_with_pending_documents, "colaborador", "colaboradores"
         )

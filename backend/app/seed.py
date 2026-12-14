@@ -1,14 +1,19 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.domain.competence import current_competence
-from app.models import Contract, Employee
+from app.domain.competence import add_months, current_competence
+from app.models import Contract, Cycle, Employee
 from app.schemas import ContractCreate
 from app.services.contracts import create_contract
+from app.services.cycles import create_cycle
+
+# Duas competências anteriores fechadas em dia, para o histórico ter o que
+# comparar já na primeira execução.
+HISTORY_MONTHS = (2, 1)
 
 
 @dataclass(frozen=True)
@@ -148,28 +153,58 @@ def apply_fixture(
         )
 
 
-def run(session: Session, today: date | None = None) -> int:
-    if session.scalar(select(func.count()).select_from(Contract)):
-        print("Base já possui contratos; seed ignorado.")
-        return 0
+def add_history(session: Session, contract: Contract, today: date) -> None:
+    current = current_competence(today)
+    existing = set(
+        session.scalars(select(Cycle.competence).where(Cycle.contract_id == contract.id)).all()
+    )
 
+    for months_ago in HISTORY_MONTHS:
+        competence = add_months(current, -months_ago)
+        if competence in existing:
+            continue
+
+        cycle = create_cycle(session, contract, competence)
+        cycle.performance_form_done = True
+        if contract.sms_required:
+            cycle.sms_compliance_ok = True
+        for step in cycle.steps:
+            step.status = "DONE"
+            step.completed_at = datetime.now(UTC)
+
+
+def run(session: Session, today: date | None = None) -> int:
     reference_day = today or date.today()
+    existing = {
+        contract.sap_number: contract for contract in session.scalars(select(Contract)).all()
+    }
+
+    created = 0
     for fixture in FIXTURES:
-        payload = ContractCreate(
-            sap_number=fixture.sap_number,
-            object=fixture.object,
-            global_value_cents=fixture.global_value_cents,
-            manager_name=fixture.manager_name,
-            sms_required=fixture.sms_required,
-            expected_headcount=fixture.expected_headcount,
-        )
-        contract = create_contract(session, payload, reference_day)
-        apply_fixture(session, contract, fixture, reference_day)
+        contract = existing.get(fixture.sap_number)
+        if contract is None:
+            payload = ContractCreate(
+                sap_number=fixture.sap_number,
+                object=fixture.object,
+                global_value_cents=fixture.global_value_cents,
+                manager_name=fixture.manager_name,
+                sms_required=fixture.sms_required,
+                expected_headcount=fixture.expected_headcount,
+            )
+            contract = create_contract(session, payload, reference_day)
+            apply_fixture(session, contract, fixture, reference_day)
+            created += 1
+
+        add_history(session, contract, reference_day)
 
     session.commit()
     competence = current_competence(reference_day)
-    print(f"{len(FIXTURES)} contratos criados para a competência {competence}.")
-    return len(FIXTURES)
+    if created == 0:
+        print(f"Contratos já existentes; histórico conferido para {competence}.")
+        return 0
+
+    print(f"{created} contratos criados para a competência {competence}.")
+    return created
 
 
 def main() -> None:

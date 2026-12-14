@@ -254,3 +254,55 @@ def test_update_missing_cycle_returns_404(client):
     assert (
         client.patch("/api/v1/cycles/999/steps/RO", json={"status": "DONE"}).status_code == 404
     )
+
+
+def test_history_lists_every_cycle_newest_first(client):
+    contract = create_contract(client)
+    detail_url = f"/api/v1/contracts/{contract['id']}"
+    client.post(f"{detail_url}/cycles", json={"competence": "2030-01"})
+
+    body = client.get(detail_url, params={"competence": "2030-01"}).json()
+
+    competences = [item["competence"] for item in body["history"]]
+    assert competences == ["2030-01", contract["competence"]]
+    assert body["history"][0]["stepsCompleted"] == 0
+    assert body["history"][0]["stepsTotal"] == len(STEP_ORDER)
+    assert body["history"][1]["stepsTotal"] == len(STEP_ORDER)
+
+
+def test_history_evaluates_the_health_of_each_competence(client):
+    contract = create_contract(client)
+    detail_url = f"/api/v1/contracts/{contract['id']}"
+    cycle = client.post(f"{detail_url}/cycles", json={"competence": "2030-01"}).json()
+
+    client.patch(f"/api/v1/cycles/{cycle['id']}", json={"performanceFormDone": True})
+    for key in STEP_ORDER:
+        client.patch(f"/api/v1/cycles/{cycle['id']}/steps/{key.value}", json={"status": "DONE"})
+
+    body = client.get(detail_url, params={"competence": "2030-01"}).json()
+    closed = next(item for item in body["history"] if item["competence"] == "2030-01")
+    current = next(item for item in body["history"] if item["competence"] == contract["competence"])
+
+    assert closed["health"]["level"] == "GREEN"
+    assert closed["health"]["reasons"] == []
+    assert closed["performanceFormDone"] is True
+    assert current["health"]["level"] != "GREEN"
+
+
+def test_history_ignores_the_current_team_state(client):
+    contract = create_contract(client, expectedHeadcount=4)
+    detail_url = f"/api/v1/contracts/{contract['id']}"
+    client.post(f"{detail_url}/employees", json={"name": "Colaborador sem documentos"})
+    cycle = client.post(f"{detail_url}/cycles", json={"competence": "2030-01"}).json()
+
+    client.patch(f"/api/v1/cycles/{cycle['id']}", json={"performanceFormDone": True})
+    for key in STEP_ORDER:
+        client.patch(f"/api/v1/cycles/{cycle['id']}/steps/{key.value}", json={"status": "DONE"})
+
+    body = client.get(detail_url, params={"competence": "2030-01"}).json()
+    closed = next(item for item in body["history"] if item["competence"] == "2030-01")
+
+    assert closed["health"]["level"] == "GREEN"
+    assert "EMPLOYEE_DOCUMENTS_PENDING" not in reason_codes(closed)
+    assert "HEADCOUNT_BELOW_PLANNED" not in reason_codes(closed)
+    assert body["health"]["level"] == "YELLOW"

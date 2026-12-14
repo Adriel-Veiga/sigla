@@ -8,6 +8,8 @@ from app.domain.competence import current_competence
 from app.domain.cycle_steps import STEP_ORDER, StepStatus
 from app.domain.health import (
     CycleSnapshot,
+    HealthLevel,
+    HealthReason,
     TeamSnapshot,
     evaluate_contract_health,
     ordered_step_statuses,
@@ -17,6 +19,7 @@ from app.schemas import (
     ContractCreate,
     ContractDetailOut,
     ContractHealthOut,
+    ContractHistoryItemOut,
     ContractOut,
     ContractUpdate,
     HealthReasonOut,
@@ -107,7 +110,8 @@ def get_contract_detail(
     if contract is None:
         return None
 
-    base = build_contract_out(contract, competence, today)
+    reference_day = today or date.today()
+    base = build_contract_out(contract, competence, reference_day)
     cycle = next((item for item in contract.cycles if item.competence == competence), None)
 
     return ContractDetailOut(
@@ -124,7 +128,70 @@ def get_contract_detail(
             to_employee_out(employee)
             for employee in sorted(contract.employees, key=lambda item: item.name)
         ],
+        history=build_history(contract, reference_day),
     )
+
+
+def build_team_snapshot(contract: Contract) -> TeamSnapshot:
+    active_employees = [employee for employee in contract.employees if employee.is_active]
+    return TeamSnapshot(
+        expected_headcount=contract.expected_headcount,
+        allocated_headcount=len(active_employees),
+        employees_with_pending_documents=sum(
+            1
+            for employee in active_employees
+            if not (employee.integration_done and employee.aso_done and employee.badge_issued)
+        ),
+    )
+
+
+def build_cycle_snapshot(contract: Contract, cycle: Cycle) -> CycleSnapshot:
+    return CycleSnapshot(
+        due_date=cycle.due_date,
+        step_statuses=ordered_step_statuses({step.key: step.status for step in cycle.steps}),
+        nf_protocol_pending=cycle.nf_protocol_pending,
+        performance_form_done=cycle.performance_form_done,
+        sms_required=contract.sms_required,
+        sms_compliance_ok=cycle.sms_compliance_ok,
+    )
+
+
+def count_done_steps(snapshot: CycleSnapshot) -> int:
+    return sum(1 for status in snapshot.step_statuses if status is StepStatus.DONE)
+
+
+def to_health_out(level: HealthLevel, reasons: list[HealthReason]) -> ContractHealthOut:
+    return ContractHealthOut(
+        level=level,
+        reasons=[
+            HealthReasonOut(code=reason.code, severity=reason.severity, message=reason.message)
+            for reason in reasons
+        ],
+    )
+
+
+def build_history(contract: Contract, today: date) -> list[ContractHistoryItemOut]:
+    items: list[ContractHistoryItemOut] = []
+
+    # O efetivo e a documentação são o retrato de hoje, não de cada competência
+    # passada; por isso o histórico avalia apenas o fechamento da esteira.
+    for cycle in sorted(contract.cycles, key=lambda item: item.competence, reverse=True):
+        snapshot = build_cycle_snapshot(contract, cycle)
+        level, reasons = evaluate_contract_health(snapshot, None, today)
+        items.append(
+            ContractHistoryItemOut(
+                competence=cycle.competence,
+                due_date=cycle.due_date,
+                steps_completed=count_done_steps(snapshot),
+                steps_total=len(snapshot.step_statuses),
+                nf_protocol_pending=cycle.nf_protocol_pending,
+                performance_form_done=cycle.performance_form_done,
+                sms_compliance_ok=cycle.sms_compliance_ok,
+                health=to_health_out(level, reasons),
+            )
+        )
+
+    return items
 
 
 def build_contract_out(
@@ -134,37 +201,16 @@ def build_contract_out(
 ) -> ContractOut:
     reference_day = today or date.today()
     cycle = next((item for item in contract.cycles if item.competence == competence), None)
-    active_employees = [employee for employee in contract.employees if employee.is_active]
-    pending_documents = sum(
-        1
-        for employee in active_employees
-        if not (employee.integration_done and employee.aso_done and employee.badge_issued)
-    )
+    team = build_team_snapshot(contract)
 
-    snapshot: CycleSnapshot | None = None
     if cycle is not None:
-        statuses = ordered_step_statuses({step.key: step.status for step in cycle.steps})
-        steps_completed = sum(1 for status in statuses if status is StepStatus.DONE)
-        snapshot = CycleSnapshot(
-            due_date=cycle.due_date,
-            step_statuses=statuses,
-            nf_protocol_pending=cycle.nf_protocol_pending,
-            performance_form_done=cycle.performance_form_done,
-            sms_required=contract.sms_required,
-            sms_compliance_ok=cycle.sms_compliance_ok,
-        )
+        snapshot: CycleSnapshot | None = build_cycle_snapshot(contract, cycle)
+        steps_completed = count_done_steps(snapshot)
     else:
+        snapshot = None
         steps_completed = 0
 
-    level, reasons = evaluate_contract_health(
-        snapshot,
-        TeamSnapshot(
-            expected_headcount=contract.expected_headcount,
-            allocated_headcount=len(active_employees),
-            employees_with_pending_documents=pending_documents,
-        ),
-        reference_day,
-    )
+    level, reasons = evaluate_contract_health(snapshot, team, reference_day)
 
     return ContractOut(
         id=contract.id,
@@ -175,18 +221,12 @@ def build_contract_out(
         manager_name=contract.manager_name,
         sms_required=contract.sms_required,
         expected_headcount=contract.expected_headcount,
-        allocated_headcount=len(active_employees),
-        employees_with_pending_documents=pending_documents,
+        allocated_headcount=team.allocated_headcount,
+        employees_with_pending_documents=team.employees_with_pending_documents,
         is_active=contract.is_active,
         competence=competence,
         steps_completed=steps_completed,
         steps_total=len(STEP_ORDER),
-        health=ContractHealthOut(
-            level=level,
-            reasons=[
-                HealthReasonOut(code=reason.code, severity=reason.severity, message=reason.message)
-                for reason in reasons
-            ],
-        ),
+        health=to_health_out(level, reasons),
         created_at=contract.created_at,
     )
