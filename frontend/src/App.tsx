@@ -2,12 +2,15 @@ import { useState } from "react";
 
 import { createContract } from "./api/client";
 import type { ContractCreatePayload } from "./api/types";
-import { ContractGrid } from "./components/ContractGrid";
+import { ContractDetailPage } from "./components/ContractDetailPage";
 import { ContractSidebar } from "./components/ContractSidebar";
+import { Dashboard } from "./components/Dashboard";
 import { NewContractDialog } from "./components/NewContractDialog";
 import { useContracts } from "./hooks/useContracts";
+import { useRoute } from "./lib/router";
 
 export default function App() {
+  const route = useRoute();
   const { contracts, status, error, reload } = useContracts();
   const [isDialogOpen, setDialogOpen] = useState(false);
 
@@ -19,42 +22,28 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <ContractSidebar contracts={contracts} isLoading={status === "loading"} />
+      <ContractSidebar
+        contracts={contracts}
+        isLoading={status === "loading"}
+        activeContractId={route.name === "contract" ? route.contractId : null}
+      />
 
-      <main className="flex-1 px-5 py-8 sm:px-8 md:px-10 lg:px-14 lg:py-10">
-        <header className="mb-8">
-          <h1 className="text-2xl font-light tracking-[0.08em] sm:text-3xl">
-            ESTADO DOS CONTRATOS
-          </h1>
-          <p className="mt-2 text-sm text-neutral-500">
-            {contracts.length > 0
-              ? `${contracts.length} contrato(s) ativo(s) na sua carteira`
-              : "Sua carteira de contratos"}
-          </p>
-        </header>
-
-        {error && (
-          <div
-            role="alert"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-red/40 bg-status-red/10 px-4 py-3 text-sm text-red-900"
-          >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => void reload()}
-              className="rounded-lg bg-white/70 px-3 py-1.5 text-xs font-medium text-red-900 hover:bg-white"
-            >
-              Tentar novamente
-            </button>
-          </div>
+      <main className="flex-1 px-5 py-8 pb-28 sm:px-8 md:px-10 lg:px-14 lg:py-10">
+        {route.name === "contract" ? (
+          <ContractDetailPage
+            contractId={route.contractId}
+            competence={route.competence}
+            tab={route.tab}
+          />
+        ) : (
+          <Dashboard
+            contracts={contracts}
+            isLoading={status === "loading"}
+            error={error}
+            onRetry={reload}
+            onCreateClick={() => setDialogOpen(true)}
+          />
         )}
-
-        <ContractGrid
-          contracts={contracts}
-          isLoading={status === "loading"}
-          hasError={Boolean(error)}
-          onCreateClick={() => setDialogOpen(true)}
-        />
       </main>
 
       <button

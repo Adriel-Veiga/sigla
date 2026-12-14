@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.domain.competence import current_competence, default_due_date
+from app.domain.competence import current_competence
 from app.domain.cycle_steps import STEP_ORDER, StepStatus
 from app.domain.health import (
     CycleSnapshot,
@@ -12,31 +12,18 @@ from app.domain.health import (
     evaluate_contract_health,
     ordered_step_statuses,
 )
-from app.models import Contract, Cycle, CycleStep
+from app.models import Contract, Cycle
 from app.schemas import (
     ContractCreate,
+    ContractDetailOut,
     ContractHealthOut,
     ContractOut,
+    ContractUpdate,
     HealthReasonOut,
 )
-
-
-class DuplicateSapNumberError(Exception):
-    pass
-
-
-def create_cycle(session: Session, contract: Contract, competence: str) -> Cycle:
-    cycle = Cycle(
-        contract_id=contract.id,
-        competence=competence,
-        due_date=default_due_date(competence),
-    )
-    cycle.steps = [
-        CycleStep(key=key.value, position=position, status=StepStatus.PENDING.value)
-        for position, key in enumerate(STEP_ORDER)
-    ]
-    session.add(cycle)
-    return cycle
+from app.services.cycles import create_cycle, to_cycle_out
+from app.services.employees import to_employee_out
+from app.services.errors import DuplicateSapNumberError
 
 
 def create_contract(
@@ -54,6 +41,28 @@ def create_contract(
 
     create_cycle(session, contract, current_competence(today))
     session.commit()
+    session.refresh(contract)
+    return contract
+
+
+def update_contract(
+    session: Session,
+    contract_id: int,
+    payload: ContractUpdate,
+) -> Contract | None:
+    contract = session.get(Contract, contract_id)
+    if contract is None:
+        return None
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(contract, field, value)
+
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise DuplicateSapNumberError(payload.sap_number or "") from exc
+
     session.refresh(contract)
     return contract
 
@@ -86,6 +95,36 @@ def get_contract_out(
     if contract is None:
         return None
     return build_contract_out(contract, competence, today)
+
+
+def get_contract_detail(
+    session: Session,
+    contract_id: int,
+    competence: str,
+    today: date | None = None,
+) -> ContractDetailOut | None:
+    contract = session.scalar(_contract_query().where(Contract.id == contract_id))
+    if contract is None:
+        return None
+
+    base = build_contract_out(contract, competence, today)
+    cycle = next((item for item in contract.cycles if item.competence == competence), None)
+
+    return ContractDetailOut(
+        **base.model_dump(),
+        admin_inspector=contract.admin_inspector,
+        technical_inspector=contract.technical_inspector,
+        contractor_name=contract.contractor_name,
+        preposto_name=contract.preposto_name,
+        preposto_email=contract.preposto_email,
+        preposto_phone=contract.preposto_phone,
+        competences=sorted(item.competence for item in contract.cycles),
+        cycle=to_cycle_out(cycle) if cycle else None,
+        employees=[
+            to_employee_out(employee)
+            for employee in sorted(contract.employees, key=lambda item: item.name)
+        ],
+    )
 
 
 def build_contract_out(

@@ -1,0 +1,82 @@
+import type { ContractDetail, Cycle, CycleStep, Employee } from "../api/types";
+
+const STEP_LABELS = [
+  "Cálculo & RO",
+  "Relatório consolidado",
+  "Aprovação gerencial",
+  "Medição & SAP",
+  "Criação da FRS",
+  "Criação do RM",
+  "Emissão do NL",
+];
+
+const STEP_KEYS = ["RO", "REPORT", "APPROVAL", "MEASUREMENT", "FRS", "RM", "ANL"];
+
+export function buildSteps(): CycleStep[] {
+  return STEP_KEYS.map((key, position) => ({
+    key,
+    label: STEP_LABELS[position] ?? key,
+    position,
+    status: "PENDING" as const,
+    completedAt: null,
+    note: null,
+  }));
+}
+
+export function buildCycle(overrides: Partial<Cycle> = {}): Cycle {
+  return {
+    id: 10,
+    competence: "2026-12",
+    dueDate: "2027-01-10",
+    nfProtocolPending: false,
+    performanceFormDone: false,
+    smsComplianceOk: null,
+    steps: buildSteps(),
+    ...overrides,
+  };
+}
+
+export function buildEmployee(overrides: Partial<Employee> = {}): Employee {
+  return {
+    id: 100,
+    name: "Maria Souza",
+    role: "Operadora",
+    integrationDone: true,
+    asoDone: false,
+    badgeIssued: false,
+    isActive: true,
+    documentsComplete: false,
+    ...overrides,
+  };
+}
+
+export function buildContractDetail(overrides: Partial<ContractDetail> = {}): ContractDetail {
+  return {
+    id: 1,
+    sapNumber: "SAP-4500123456",
+    object: "Contrato de teste",
+    globalValueCents: 12_500_000,
+    currency: "BRL",
+    managerName: "Ana Paula Ribeiro",
+    smsRequired: false,
+    expectedHeadcount: 2,
+    allocatedHeadcount: 1,
+    employeesWithPendingDocuments: 1,
+    isActive: true,
+    competence: "2026-12",
+    stepsCompleted: 0,
+    stepsTotal: 7,
+    health: { level: "YELLOW", reasons: [] },
+    createdAt: "2026-12-01T12:00:00Z",
+    adminInspector: null,
+    technicalInspector: null,
+    contractorName: null,
+    prepostoName: null,
+    prepostoEmail: null,
+    prepostoPhone: null,
+    competences: ["2026-12"],
+    cycle: buildCycle(),
+    employees: [buildEmployee()],
+    ...overrides,
+  };
+}

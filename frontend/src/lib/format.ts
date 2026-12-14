@@ -24,6 +24,13 @@ export function formatCurrency(cents: number, currency = "BRL"): string {
   return formatter.format(cents / 100);
 }
 
+export function formatCentsForInput(cents: number): string {
+  return (cents / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 export function parseCurrencyToCents(rawInput: string): number | null {
   const input = rawInput.replace(/R\$/gi, "").replace(/[\s\u00a0]/g, "");
   if (!input) {
@@ -50,6 +57,14 @@ export function parseCurrencyToCents(rawInput: string): number | null {
 
   const cents = Math.round(value * 100);
   return cents > 0 ? cents : null;
+}
+
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.slice(0, 10).split("-");
+  if (!year || !month || !day) {
+    return isoDate;
+  }
+  return `${day}/${month}/${year}`;
 }
 
 export function formatCompetence(competence: string): string {

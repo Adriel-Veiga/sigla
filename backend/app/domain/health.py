@@ -42,6 +42,10 @@ class TeamSnapshot:
     employees_with_pending_documents: int
 
 
+def _count_label(count: int, singular: str, plural: str) -> str:
+    return f"{count} {singular if count == 1 else plural}"
+
+
 def evaluate_contract_health(
     cycle: CycleSnapshot | None,
     team: TeamSnapshot,
@@ -86,7 +90,7 @@ def evaluate_contract_health(
                     HealthReason(
                         "DUE_SOON",
                         Severity.WARNING,
-                        f"Prazo de pagamento vence em {days_left} dia(s).",
+                        f"Prazo de pagamento vence em {_count_label(days_left, 'dia', 'dias')}.",
                     )
                 )
 
@@ -128,12 +132,14 @@ def evaluate_contract_health(
         )
 
     if team.employees_with_pending_documents > 0:
+        employees_label = _count_label(
+            team.employees_with_pending_documents, "colaborador", "colaboradores"
+        )
         reasons.append(
             HealthReason(
                 "EMPLOYEE_DOCUMENTS_PENDING",
                 Severity.WARNING,
-                f"{team.employees_with_pending_documents} colaborador(es) "
-                "com documentação incompleta.",
+                f"{employees_label} com documentação incompleta.",
             )
         )
 
