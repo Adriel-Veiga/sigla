@@ -1,4 +1,5 @@
 import type { Contract } from "../api/types";
+import { contractPath } from "../lib/router";
 import { formatCompetence, formatCurrency } from "../lib/format";
 import { StatusPill } from "./StatusPill";
 
@@ -11,9 +12,9 @@ export function ContractCard({ contract }: ContractCardProps) {
   const allReasons = contract.health.reasons.map((reason) => reason.message).join(" · ");
 
   return (
-    <article
-      id={`contract-${contract.id}`}
-      className="flex min-h-44 scroll-mt-6 flex-col justify-between rounded-2xl bg-card p-5"
+    <a
+      href={contractPath(contract.id)}
+      className="flex min-h-44 scroll-mt-6 flex-col justify-between rounded-2xl bg-card p-5 transition hover:bg-card/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <div>
         <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
@@ -47,6 +48,6 @@ export function ContractCard({ contract }: ContractCardProps) {
           </p>
         )}
       </div>
-    </article>
+    </a>
   );
 }

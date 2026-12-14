@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCompetence, formatCurrency, parseCurrencyToCents } from "./format";
+import {
+  formatCentsForInput,
+  formatCompetence,
+  formatCurrency,
+  formatDate,
+  parseCurrencyToCents,
+} from "./format";
 
 describe("parseCurrencyToCents", () => {
   it.each([
@@ -43,5 +49,23 @@ describe("formatCompetence", () => {
 
   it("returns the raw value when the competence is invalid", () => {
     expect(formatCompetence("invalida")).toBe("invalida");
+  });
+});
+
+describe("formatCentsForInput", () => {
+  it("formats cents for a pt-BR text input", () => {
+    expect(formatCentsForInput(125_000_000)).toBe("1.250.000,00");
+    expect(formatCentsForInput(1)).toBe("0,01");
+  });
+});
+
+describe("formatDate", () => {
+  it("formats an ISO date as day/month/year", () => {
+    expect(formatDate("2027-01-10")).toBe("10/01/2027");
+    expect(formatDate("2027-01-10T12:00:00Z")).toBe("10/01/2027");
+  });
+
+  it("returns the raw value when the date is invalid", () => {
+    expect(formatDate("invalida")).toBe("invalida");
   });
 });

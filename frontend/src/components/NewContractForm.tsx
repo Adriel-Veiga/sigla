@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 
 import type { ContractCreatePayload } from "../api/types";
 import { parseCurrencyToCents } from "../lib/format";
+import { Field, INPUT_CLASSES } from "./ui/Field";
 
 interface NewContractFormProps {
   onCreate: (payload: ContractCreatePayload) => Promise<void>;
@@ -13,32 +14,6 @@ interface FormErrors {
   object?: string;
   globalValue?: string;
   managerName?: string;
-}
-
-const INPUT_CLASSES =
-  "w-full rounded-xl border border-transparent bg-neutral-200/80 px-4 py-3 text-sm outline-none transition focus:border-brand focus:bg-white";
-
-interface FieldProps {
-  id: string;
-  label: string;
-  error?: string;
-  children: ReactNode;
-}
-
-function Field({ id, label, error, children }: FieldProps) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-neutral-700">
-        {label}
-      </label>
-      {children}
-      {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-red-700">
-          {error}
-        </p>
-      )}
-    </div>
-  );
 }
 
 export function NewContractForm({ onCreate, onCancel }: NewContractFormProps) {

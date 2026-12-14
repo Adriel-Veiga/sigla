@@ -38,3 +38,97 @@ export interface ContractCreatePayload {
   globalValueCents: number;
   managerName: string;
 }
+
+export interface ContractUpdatePayload {
+  sapNumber?: string;
+  object?: string;
+  globalValueCents?: number;
+  currency?: string;
+  managerName?: string;
+  adminInspector?: string | null;
+  technicalInspector?: string | null;
+  contractorName?: string | null;
+  prepostoName?: string | null;
+  prepostoEmail?: string | null;
+  prepostoPhone?: string | null;
+  smsRequired?: boolean;
+  expectedHeadcount?: number;
+  isActive?: boolean;
+}
+
+export interface Employee {
+  id: number;
+  name: string;
+  role: string | null;
+  integrationDone: boolean;
+  asoDone: boolean;
+  badgeIssued: boolean;
+  isActive: boolean;
+  documentsComplete: boolean;
+}
+
+export interface EmployeeCreatePayload {
+  name: string;
+  role?: string | null;
+  integrationDone?: boolean;
+  asoDone?: boolean;
+  badgeIssued?: boolean;
+}
+
+export interface EmployeeUpdatePayload {
+  name?: string;
+  role?: string | null;
+  integrationDone?: boolean;
+  asoDone?: boolean;
+  badgeIssued?: boolean;
+  isActive?: boolean;
+}
+
+export type StepStatus = "PENDING" | "IN_PROGRESS" | "DONE";
+
+export interface CycleStep {
+  key: string;
+  label: string;
+  position: number;
+  status: StepStatus;
+  completedAt: string | null;
+  note: string | null;
+}
+
+export interface Cycle {
+  id: number;
+  competence: string;
+  dueDate: string;
+  nfProtocolPending: boolean;
+  performanceFormDone: boolean;
+  smsComplianceOk: boolean | null;
+  steps: CycleStep[];
+}
+
+export interface CycleCreatePayload {
+  competence?: string;
+}
+
+export interface CycleUpdatePayload {
+  dueDate?: string;
+  nfProtocolPending?: boolean;
+  performanceFormDone?: boolean;
+  smsComplianceOk?: boolean | null;
+}
+
+export interface CycleStepUpdatePayload {
+  status: StepStatus;
+  note?: string | null;
+}
+
+export interface ContractDetail extends Contract {
+  adminInspector: string | null;
+  technicalInspector: string | null;
+  contractorName: string | null;
+  prepostoName: string | null;
+  prepostoEmail: string | null;
+  prepostoPhone: string | null;
+  competences: string[];
+  cycle: Cycle | null;
+  employees: Employee[];
+}

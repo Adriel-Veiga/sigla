@@ -1,4 +1,16 @@
-import type { Contract, ContractCreatePayload } from "./types";
+import type {
+  Contract,
+  ContractCreatePayload,
+  ContractDetail,
+  ContractUpdatePayload,
+  Cycle,
+  CycleCreatePayload,
+  CycleStepUpdatePayload,
+  CycleUpdatePayload,
+  Employee,
+  EmployeeCreatePayload,
+  EmployeeUpdatePayload,
+} from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
@@ -48,6 +60,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(await extractDetail(response), response.status);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
 }
 
@@ -59,6 +75,75 @@ export function fetchContracts(competence?: string): Promise<Contract[]> {
 export function createContract(payload: ContractCreatePayload): Promise<Contract> {
   return request<Contract>("/contracts", {
     method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchContract(contractId: number, competence?: string): Promise<ContractDetail> {
+  const query = competence ? `?competence=${encodeURIComponent(competence)}` : "";
+  return request<ContractDetail>(`/contracts/${contractId}${query}`);
+}
+
+export function updateContract(
+  contractId: number,
+  payload: ContractUpdatePayload,
+  competence?: string,
+): Promise<ContractDetail> {
+  const query = competence ? `?competence=${encodeURIComponent(competence)}` : "";
+  return request<ContractDetail>(`/contracts/${contractId}${query}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createEmployee(
+  contractId: number,
+  payload: EmployeeCreatePayload,
+): Promise<Employee> {
+  return request<Employee>(`/contracts/${contractId}/employees`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateEmployee(
+  employeeId: number,
+  payload: EmployeeUpdatePayload,
+): Promise<Employee> {
+  return request<Employee>(`/employees/${employeeId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteEmployee(employeeId: number): Promise<void> {
+  return request<void>(`/employees/${employeeId}`, { method: "DELETE" });
+}
+
+export function createCycle(
+  contractId: number,
+  payload: CycleCreatePayload,
+): Promise<Cycle> {
+  return request<Cycle>(`/contracts/${contractId}/cycles`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCycle(cycleId: number, payload: CycleUpdatePayload): Promise<Cycle> {
+  return request<Cycle>(`/cycles/${cycleId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCycleStep(
+  cycleId: number,
+  stepKey: string,
+  payload: CycleStepUpdatePayload,
+): Promise<Cycle> {
+  return request<Cycle>(`/cycles/${cycleId}/steps/${encodeURIComponent(stepKey)}`, {
+    method: "PATCH",
     body: JSON.stringify(payload),
   });
 }
