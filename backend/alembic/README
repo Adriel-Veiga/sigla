@@ -1,0 +1,9 @@
+Migrações de banco geradas pelo Alembic.
+
+Crie uma nova revisão com:
+
+    .venv/bin/alembic revision --autogenerate -m "descricao"
+
+Aplique com:
+
+    .venv/bin/alembic upgrade head
