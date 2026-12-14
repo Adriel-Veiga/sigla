@@ -1,4 +1,4 @@
-import type { ContractDetail, Cycle, CycleStep, Employee } from "../api/types";
+import type { ContractDetail, ContractHistoryItem, Cycle, CycleStep, Employee } from "../api/types";
 
 const STEP_LABELS = [
   "Cálculo & RO",
@@ -50,6 +50,22 @@ export function buildEmployee(overrides: Partial<Employee> = {}): Employee {
   };
 }
 
+export function buildHistoryItem(
+  overrides: Partial<ContractHistoryItem> = {},
+): ContractHistoryItem {
+  return {
+    competence: "2026-11",
+    dueDate: "2026-12-10",
+    stepsCompleted: 7,
+    stepsTotal: 7,
+    nfProtocolPending: false,
+    performanceFormDone: true,
+    smsComplianceOk: null,
+    health: { level: "GREEN", reasons: [] },
+    ...overrides,
+  };
+}
+
 export function buildContractDetail(overrides: Partial<ContractDetail> = {}): ContractDetail {
   return {
     id: 1,
@@ -77,6 +93,14 @@ export function buildContractDetail(overrides: Partial<ContractDetail> = {}): Co
     competences: ["2026-12"],
     cycle: buildCycle(),
     employees: [buildEmployee()],
+    history: [
+      buildHistoryItem({
+        competence: "2026-12",
+        stepsCompleted: 0,
+        health: { level: "YELLOW", reasons: [] },
+      }),
+      buildHistoryItem(),
+    ],
     ...overrides,
   };
 }

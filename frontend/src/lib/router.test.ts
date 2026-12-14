@@ -27,6 +27,13 @@ describe("parseRoute", () => {
     });
   });
 
+  it("accepts the history tab", () => {
+    expect(parseRoute("#/contracts/42?tab=historico")).toMatchObject({
+      name: "contract",
+      tab: "historico",
+    });
+  });
+
   it("falls back to the first tab when the tab is invalid", () => {
     const route = parseRoute("#/contracts/7?tab=inexistente");
 
