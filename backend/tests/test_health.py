@@ -160,6 +160,33 @@ def test_blocking_reasons_are_listed_first():
     assert reasons[-1].severity is Severity.WARNING
 
 
+def test_reason_messages_agree_with_the_count():
+    single_team = TeamSnapshot(
+        expected_headcount=1, allocated_headcount=1, employees_with_pending_documents=1
+    )
+    plural_team = TeamSnapshot(
+        expected_headcount=1, allocated_headcount=1, employees_with_pending_documents=3
+    )
+
+    _, single_reasons = evaluate_contract_health(
+        make_cycle(done=6, due_in_days=1), single_team, TODAY
+    )
+    _, plural_reasons = evaluate_contract_health(
+        make_cycle(done=6, due_in_days=2), plural_team, TODAY
+    )
+
+    messages = {reason.code: reason.message for reason in single_reasons}
+    assert messages["DUE_SOON"] == "Prazo de pagamento vence em 1 dia."
+    assert messages["EMPLOYEE_DOCUMENTS_PENDING"] == "1 colaborador com documentação incompleta."
+
+    plural_messages = {reason.code: reason.message for reason in plural_reasons}
+    assert plural_messages["DUE_SOON"] == "Prazo de pagamento vence em 2 dias."
+    assert (
+        plural_messages["EMPLOYEE_DOCUMENTS_PENDING"]
+        == "3 colaboradores com documentação incompleta."
+    )
+
+
 def test_ordered_step_statuses_follows_the_catalog_order():
     statuses = ordered_step_statuses(
         {
