@@ -12,7 +12,7 @@ de imediato, quais contratos estão **em dia**, **pendentes** ou **críticos**.
 | Camada | Tecnologia | Papel |
 | --- | --- | --- |
 | Backend | Python 3.12+ · FastAPI · SQLAlchemy 2 · Alembic · SQLite | Regras de negócio, persistência e API REST |
-| Frontend | TypeScript · React 19 · Vite · Tailwind CSS 4 | Dashboard e cadastro de contratos |
+| Frontend | TypeScript · React 19 · Vite · Tailwind CSS 4 | Dashboard, detalhe do contrato e cadastro |
 
 O semáforo de cada contrato é **calculado no backend** (`backend/app/domain/health.py`)
 a partir do ciclo de medição e das pendências do contrato. O frontend apenas exibe o
@@ -24,7 +24,7 @@ resultado — não há regra duplicada entre as duas linguagens.
 backend/
   app/
     domain/        regras puras (semáforo, etapas, competência)
-    services/      orquestração de casos de uso
+    services/      orquestração de casos de uso (contratos, equipe, ciclos)
     api/           rotas FastAPI
     models.py      tabelas SQLAlchemy
     schemas.py     contratos de entrada/saída (Pydantic)
@@ -34,9 +34,10 @@ backend/
 frontend/
   src/
     api/           cliente HTTP e tipos da API
-    components/    dashboard, cards, modal e formulário
-    hooks/         carregamento da carteira
-    lib/           formatação de moeda e competência
+    components/    dashboard, detalhe do contrato, equipe, medição e formulários
+    hooks/         carregamento da carteira e do detalhe
+    lib/           rotas (hash), formatação de moeda/competência
+    test/          fixtures compartilhadas
 docs/              especificação do produto
 ```
 
@@ -71,6 +72,14 @@ Para rodar cada parte separadamente: `make backend` e `make frontend`.
 | --- | --- | --- |
 | `GET` | `/api/v1/contracts?competence=AAAA-MM` | Lista contratos ativos com o semáforo da competência |
 | `POST` | `/api/v1/contracts` | Cadastra contrato e cria o ciclo da competência atual |
+| `GET` | `/api/v1/contracts/{id}?competence=AAAA-MM` | Detalhe do contrato: dados cadastrais, equipe, ciclo e semáforo |
+| `PATCH` | `/api/v1/contracts/{id}` | Atualiza dados cadastrais, preposto, conformidade e situação |
+| `POST` | `/api/v1/contracts/{id}/employees` | Adiciona colaborador ao contrato |
+| `PATCH` | `/api/v1/employees/{id}` | Atualiza colaborador, checklist documental e situação |
+| `DELETE` | `/api/v1/employees/{id}` | Remove colaborador |
+| `POST` | `/api/v1/contracts/{id}/cycles` | Abre ciclo de medição (competência informada ou a próxima) |
+| `PATCH` | `/api/v1/cycles/{id}` | Atualiza prazo e pendências do ciclo (NF, desempenho, SMS) |
+| `PATCH` | `/api/v1/cycles/{id}/steps/{key}` | Marca o status de uma das 7 etapas da esteira |
 | `GET` | `/api/v1/health` | Verificação simples de disponibilidade |
 
 Exemplo de cadastro:
@@ -86,6 +95,17 @@ Exemplo de cadastro:
 
 O valor é transportado em **centavos** (`globalValueCents`) para evitar erros de
 arredondamento; a conversão de/para `R$` acontece na interface.
+
+## Telas
+
+- **Painel**: sidebar com a carteira e grid de cards com o semáforo; cada card abre o
+  contrato.
+- **Detalhe do contrato** (`#/contracts/{id}`): três abas.
+  - *Dados cadastrais*: identificação, responsáveis, contratada/preposto e conformidade.
+  - *Equipe*: efetivo alocado e checklist de integração, ASO e crachá por colaborador.
+  - *Medição*: competência, prazo de pagamento, pendências (NF, desempenho, SMS) e as 7
+    etapas da esteira.
+- **Novo contrato**: botão flutuante com modal.
 
 ## Regra do semáforo
 
@@ -108,7 +128,6 @@ fiscal exatamente o que falta.
 
 ## Próximos passos
 
-- Tela de detalhe do contrato com os pilares de dados cadastrais, equipe e medição.
-- Edição das pendências e marcação das 7 etapas pela interface.
+- Histórico de ciclos por competência com comparativo entre meses.
 - Autenticação e escopo por fiscal, caso o app seja publicado.
 - Migração para PostgreSQL em ambiente com disco efêmero (SQLite é local).
