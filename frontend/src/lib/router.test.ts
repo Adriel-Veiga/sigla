@@ -9,6 +9,10 @@ describe("parseRoute", () => {
     expect(parseRoute("#/qualquer-coisa")).toEqual({ name: "dashboard" });
   });
 
+  it("parses the login route", () => {
+    expect(parseRoute("#/login")).toEqual({ name: "login" });
+  });
+
   it("parses a contract route with defaults", () => {
     expect(parseRoute("#/contracts/42")).toEqual({
       name: "contract",

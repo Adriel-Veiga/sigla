@@ -1,18 +1,49 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { createContract } from "./api/client";
-import type { ContractCreatePayload } from "./api/types";
+import type { ContractCreatePayload, User } from "./api/types";
 import { ContractDetailPage } from "./components/ContractDetailPage";
 import { ContractSidebar } from "./components/ContractSidebar";
 import { Dashboard } from "./components/Dashboard";
+import { LoginPage } from "./components/LoginPage";
 import { NewContractDialog } from "./components/NewContractDialog";
+import { useAuth } from "./hooks/useAuth";
 import { useContracts } from "./hooks/useContracts";
 import { useRoute } from "./lib/router";
 
 export default function App() {
+  const { user, status, signIn, signOut } = useAuth();
+
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-sidebar text-sm text-neutral-600">
+        Carregando...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage onLogin={signIn} />;
+  }
+
+  return <SignedInApp user={user} onLogout={signOut} />;
+}
+
+interface SignedInAppProps {
+  user: User;
+  onLogout: () => Promise<void>;
+}
+
+function SignedInApp({ user, onLogout }: SignedInAppProps) {
   const route = useRoute();
   const { contracts, status, error, reload } = useContracts();
   const [isDialogOpen, setDialogOpen] = useState(false);
+
+  useEffect(() => {
+    if (route.name === "login") {
+      window.location.hash = "#/";
+    }
+  }, [route]);
 
   const handleCreate = async (payload: ContractCreatePayload) => {
     await createContract(payload);
@@ -26,6 +57,8 @@ export default function App() {
         contracts={contracts}
         isLoading={status === "loading"}
         activeContractId={route.name === "contract" ? route.contractId : null}
+        user={user}
+        onLogout={onLogout}
       />
 
       <main className="flex-1 px-5 py-8 pb-28 sm:px-8 md:px-10 lg:px-14 lg:py-10">

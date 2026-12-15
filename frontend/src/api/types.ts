@@ -1,3 +1,10 @@
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: "FISCAL" | "ADMIN";
+}
+
 export type HealthLevel = "GREEN" | "YELLOW" | "RED";
 
 export type Severity = "WARNING" | "BLOCKING";

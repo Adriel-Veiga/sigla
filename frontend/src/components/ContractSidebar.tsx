@@ -1,18 +1,31 @@
-import type { Contract } from "../api/types";
+import type { Contract, User } from "../api/types";
 import { contractPath } from "../lib/router";
 
 interface ContractSidebarProps {
   contracts: Contract[];
   isLoading: boolean;
   activeContractId: number | null;
+  user: User;
+  onLogout: () => Promise<void>;
 }
 
 const SKELETON_ITEMS = 5;
 
-export function ContractSidebar({ contracts, isLoading, activeContractId }: ContractSidebarProps) {
+const ROLE_LABELS: Record<User["role"], string> = {
+  ADMIN: "Administrador",
+  FISCAL: "Fiscal de contrato",
+};
+
+export function ContractSidebar({
+  contracts,
+  isLoading,
+  activeContractId,
+  user,
+  onLogout,
+}: ContractSidebarProps) {
   return (
     <aside className="w-full shrink-0 bg-sidebar px-5 py-8 sm:px-8 md:min-h-screen md:w-[320px] md:py-10 lg:w-[340px]">
-      <div className="md:sticky md:top-10">
+      <div className="flex min-h-full flex-col md:sticky md:top-10 md:min-h-0">
         <a href="#/" className="block">
           <h2 className="text-xl font-light tracking-[0.08em] sm:text-2xl">SEUS CONTRATOS</h2>
         </a>
@@ -48,6 +61,18 @@ export function ContractSidebar({ contracts, isLoading, activeContractId }: Cont
             );
           })}
         </nav>
+
+        <div className="mt-8 border-t border-neutral-400/30 pt-4">
+          <p className="text-sm font-medium text-neutral-800">{user.name}</p>
+          <p className="text-xs text-neutral-600">{ROLE_LABELS[user.role]}</p>
+          <button
+            type="button"
+            onClick={() => void onLogout()}
+            className="mt-2 text-xs font-medium text-neutral-600 transition hover:text-brand"
+          >
+            Sair
+          </button>
+        </div>
       </div>
     </aside>
   );
