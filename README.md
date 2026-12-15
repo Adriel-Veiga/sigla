@@ -38,6 +38,7 @@ frontend/
     hooks/         carregamento da carteira e do detalhe
     lib/           rotas (hash), formatação de moeda/competência
     test/          fixtures compartilhadas
+deploy/            publicação em VPS (Nginx, systemd e backup)
 docs/              especificação do produto
 ```
 
@@ -51,19 +52,14 @@ make seed      # aplica as migrações e cria 8 contratos de exemplo com histór
 make dev       # API em :8000 e interface em :5173
 ```
 
-Acesse <http://127.0.0.1:5173>. A documentação interativa da API fica em
-<http://127.0.0.1:8000/docs>.
-
-Credenciais criadas pelo seed (troque antes de publicar):
-
-| Perfil | E-mail | Senha |
-| --- | --- | --- |
-| Fiscal | `fiscal@sigla.local` | `sigla-fiscal` |
-| Administrador | `admin@sigla.local` | `sigla-admin` |
-
-O fiscal vê apenas os contratos dos quais é responsável; o administrador vê todos.
+Acesse <http://127.0.0.1:5173>. No primeiro acesso, o SIGLA pede o **cadastro da
+única conta** do sistema; depois disso, só o login. A documentação interativa da API
+fica em <http://127.0.0.1:8000/docs>.
 
 Para rodar cada parte separadamente: `make backend` e `make frontend`.
+
+Para apagar a conta e voltar ao cadastro inicial (útil em desenvolvimento ou se a
+senha for perdida): `make reset-account`.
 
 ## Comandos
 
@@ -74,27 +70,30 @@ Para rodar cada parte separadamente: `make backend` e `make frontend`.
 | `make check` | lint, testes e build do frontend |
 | `make migrate` | aplica as migrações pendentes |
 | `make seed` | popula o banco com dados de exemplo (idempotente) |
+| `make reset-account` | apaga a conta e as sessões para permitir um novo cadastro |
 
 ## API
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
+| `GET` | `/api/v1/auth/setup` | Informa se o primeiro cadastro ainda está pendente |
+| `POST` | `/api/v1/auth/register` | Cria a única conta (só funciona antes do primeiro cadastro) |
 | `POST` | `/api/v1/auth/login` | Autentica e grava o cookie de sessão (`HttpOnly`) |
 | `POST` | `/api/v1/auth/logout` | Encerra a sessão |
 | `GET` | `/api/v1/auth/me` | Devolve o usuário da sessão atual |
 | `GET` | `/api/v1/contracts?competence=AAAA-MM` | Lista contratos ativos com o semáforo da competência |
 | `POST` | `/api/v1/contracts` | Cadastra contrato e cria o ciclo da competência atual |
 | `GET` | `/api/v1/contracts/{id}?competence=AAAA-MM` | Detalhe do contrato: dados cadastrais, equipe, ciclo e semáforo |
-| `PATCH` | `/api/v1/contracts/{id}` | Atualiza dados cadastrais, preposto, conformidade e situação |
+| `PATCH` | `/api/v1/contracts/{id}` | Atualiza dados cadastrais, preposto, conformidade e status |
 | `POST` | `/api/v1/contracts/{id}/employees` | Adiciona colaborador ao contrato |
-| `PATCH` | `/api/v1/employees/{id}` | Atualiza colaborador, checklist documental e situação |
+| `PATCH` | `/api/v1/employees/{id}` | Atualiza colaborador, checklist documental e status |
 | `DELETE` | `/api/v1/employees/{id}` | Remove colaborador |
 | `POST` | `/api/v1/contracts/{id}/cycles` | Abre ciclo de medição (competência informada ou a próxima) |
 | `PATCH` | `/api/v1/cycles/{id}` | Atualiza prazo e pendências do ciclo (NF, desempenho, SMS) |
 | `PATCH` | `/api/v1/cycles/{id}/steps/{key}` | Marca o status de uma das 7 etapas da esteira |
 | `GET` | `/api/v1/health` | Verificação simples de disponibilidade |
 
-Exemplo de cadastro:
+Exemplo de cadastro de contrato:
 
 ```json
 {
@@ -110,6 +109,7 @@ arredondamento; a conversão de/para `R$` acontece na interface.
 
 ## Telas
 
+- **Cadastro**: primeira tela de uma instalação nova; cria a única conta do SIGLA.
 - **Login**: e-mail e senha; a sessão fica num cookie `HttpOnly` de 7 dias.
 - **Painel**: sidebar com a carteira e grid de cards com o semáforo; cada card abre o
   contrato.
@@ -140,15 +140,24 @@ semáforo da competência atual.
 
 ## Premissas do MVP
 
-- Sessão em cookie `HttpOnly` assinado por token aleatório guardado no banco (sem JWT);
-  senhas com `scrypt` da biblioteca padrão.
-- Cada contrato pertence a um fiscal (quem cadastrou); administradores enxergam todos.
+- **Uma única conta**: o cadastro só é liberado enquanto não existe usuário; depois
+  disso, apenas login. Não há perfis nem escopo por fiscal.
+- Sessão em cookie `HttpOnly` com token aleatório guardado no banco (sem JWT); senhas
+  com `scrypt` da biblioteca padrão.
 - A competência é representada como `AAAA-MM` (evita ambiguidades de fuso horário).
 - O prazo de pagamento padrão é o dia 10 do mês seguinte ao da competência
   (`DEFAULT_PAYMENT_DUE_DAY` em `app/domain/competence.py`).
 
+## Publicação
+
+O guia para colocar o SIGLA num servidor com domínio e HTTPS está em
+[`deploy/README.md`](deploy/README.md). Para uma única pessoa, o deploy usa SQLite no
+próprio servidor: sem Docker e sem dependência nova. PostgreSQL entra quando houver
+mais de um usuário ou ambiente.
+
 ## Próximos passos
 
-- Publicação: PostgreSQL, HTTPS, proxy reverso e backups.
-- Reatribuição de contratos entre fiscais pela interface.
+- Multiusuário com perfis e escopo por fiscal (exige PostgreSQL e reatribuição de
+  contratos pela interface).
 - Trilha de auditoria das alterações.
+- Anexos de NF, ASO e relatórios, hoje representados apenas por checkboxes.
