@@ -9,7 +9,7 @@ O **HUB de Gestão de Contratos** é uma plataforma centralizadora desenvolvida 
 
 ### 🖥️ Tela Inicial (Dashboard)
 * **Menu Lateral (Sidebar - "Seus Contratos"):** Lista rápida com todos os contratos ativos vinculados ao fiscal para acesso direto aos detalhes de cada um.
-* **Painel Central ("Estado dos Contratos"):** Grid de cartões (*cards*) representando cada contrato. Cada cartão exibe informações resumidas e uma **indicador visual de status (Semáforo)**:
+* **Painel Central ("Status dos Contratos"):** Grid de cartões (*cards*) representando cada contrato. Cada cartão exibe informações resumidas e um **indicador visual de status (Semáforo)**:
   * 🟢 **Verde (Em dia / Completo):** Todas as obrigações do mês e cadastros estão regulares.
   * 🟡 **Amarelo (Pendente / Atenção):** Há alguma etapa em andamento (ex: aguardando aprovação do gerente, nota fiscal em análise ou formulário pendente).
   * 🔴 **Vermelho (Crítico / Atrasado):** *Sugestão para o 3º estado* — Indica pendências graves que bloqueiam o pagamento ou vencimento próximo de prazos.
