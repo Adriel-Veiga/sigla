@@ -54,6 +54,15 @@ make dev       # API em :8000 e interface em :5173
 Acesse <http://127.0.0.1:5173>. A documentação interativa da API fica em
 <http://127.0.0.1:8000/docs>.
 
+Credenciais criadas pelo seed (troque antes de publicar):
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Fiscal | `fiscal@sigla.local` | `sigla-fiscal` |
+| Administrador | `admin@sigla.local` | `sigla-admin` |
+
+O fiscal vê apenas os contratos dos quais é responsável; o administrador vê todos.
+
 Para rodar cada parte separadamente: `make backend` e `make frontend`.
 
 ## Comandos
@@ -70,6 +79,9 @@ Para rodar cada parte separadamente: `make backend` e `make frontend`.
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
+| `POST` | `/api/v1/auth/login` | Autentica e grava o cookie de sessão (`HttpOnly`) |
+| `POST` | `/api/v1/auth/logout` | Encerra a sessão |
+| `GET` | `/api/v1/auth/me` | Devolve o usuário da sessão atual |
 | `GET` | `/api/v1/contracts?competence=AAAA-MM` | Lista contratos ativos com o semáforo da competência |
 | `POST` | `/api/v1/contracts` | Cadastra contrato e cria o ciclo da competência atual |
 | `GET` | `/api/v1/contracts/{id}?competence=AAAA-MM` | Detalhe do contrato: dados cadastrais, equipe, ciclo e semáforo |
@@ -98,6 +110,7 @@ arredondamento; a conversão de/para `R$` acontece na interface.
 
 ## Telas
 
+- **Login**: e-mail e senha; a sessão fica num cookie `HttpOnly` de 7 dias.
 - **Painel**: sidebar com a carteira e grid de cards com o semáforo; cada card abre o
   contrato.
 - **Detalhe do contrato** (`#/contracts/{id}`): quatro abas.
@@ -127,12 +140,15 @@ semáforo da competência atual.
 
 ## Premissas do MVP
 
-- Sem autenticação: o app assume um único fiscal por instalação.
+- Sessão em cookie `HttpOnly` assinado por token aleatório guardado no banco (sem JWT);
+  senhas com `scrypt` da biblioteca padrão.
+- Cada contrato pertence a um fiscal (quem cadastrou); administradores enxergam todos.
 - A competência é representada como `AAAA-MM` (evita ambiguidades de fuso horário).
 - O prazo de pagamento padrão é o dia 10 do mês seguinte ao da competência
   (`DEFAULT_PAYMENT_DUE_DAY` em `app/domain/competence.py`).
 
 ## Próximos passos
 
-- Autenticação e escopo por fiscal, caso o app seja publicado.
-- Migração para PostgreSQL em ambiente com disco efêmero (SQLite é local).
+- Publicação: PostgreSQL, HTTPS, proxy reverso e backups.
+- Reatribuição de contratos entre fiscais pela interface.
+- Trilha de auditoria das alterações.

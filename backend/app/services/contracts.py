@@ -33,8 +33,9 @@ def create_contract(
     session: Session,
     payload: ContractCreate,
     today: date | None = None,
+    fiscal_id: int | None = None,
 ) -> Contract:
-    contract = Contract(**payload.model_dump())
+    contract = Contract(**payload.model_dump(), fiscal_id=fiscal_id)
     session.add(contract)
     try:
         session.flush()
@@ -52,8 +53,11 @@ def update_contract(
     session: Session,
     contract_id: int,
     payload: ContractUpdate,
+    fiscal_id: int | None = None,
 ) -> Contract | None:
-    contract = session.get(Contract, contract_id)
+    contract = session.scalar(
+        _scoped(select(Contract), fiscal_id).where(Contract.id == contract_id)
+    )
     if contract is None:
         return None
 
@@ -77,13 +81,20 @@ def _contract_query():
     )
 
 
+def _scoped(query, fiscal_id: int | None):
+    return query if fiscal_id is None else query.where(Contract.fiscal_id == fiscal_id)
+
+
 def list_contracts(
     session: Session,
     competence: str,
     today: date | None = None,
+    fiscal_id: int | None = None,
 ) -> list[ContractOut]:
     contracts = session.scalars(
-        _contract_query().where(Contract.is_active.is_(True)).order_by(Contract.sap_number)
+        _scoped(_contract_query(), fiscal_id)
+        .where(Contract.is_active.is_(True))
+        .order_by(Contract.sap_number)
     ).all()
     return [build_contract_out(contract, competence, today) for contract in contracts]
 
@@ -93,8 +104,11 @@ def get_contract_out(
     contract_id: int,
     competence: str,
     today: date | None = None,
+    fiscal_id: int | None = None,
 ) -> ContractOut | None:
-    contract = session.scalar(_contract_query().where(Contract.id == contract_id))
+    contract = session.scalar(
+        _scoped(_contract_query(), fiscal_id).where(Contract.id == contract_id)
+    )
     if contract is None:
         return None
     return build_contract_out(contract, competence, today)
@@ -105,8 +119,11 @@ def get_contract_detail(
     contract_id: int,
     competence: str,
     today: date | None = None,
+    fiscal_id: int | None = None,
 ) -> ContractDetailOut | None:
-    contract = session.scalar(_contract_query().where(Contract.id == contract_id))
+    contract = session.scalar(
+        _scoped(_contract_query(), fiscal_id).where(Contract.id == contract_id)
+    )
     if contract is None:
         return None
 

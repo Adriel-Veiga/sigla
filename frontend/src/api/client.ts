@@ -10,6 +10,7 @@ import type {
   Employee,
   EmployeeCreatePayload,
   EmployeeUpdatePayload,
+  User,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
@@ -57,6 +58,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/")) {
+      window.dispatchEvent(new Event("sigla:unauthorized"));
+    }
     throw new ApiError(await extractDetail(response), response.status);
   }
 
@@ -70,6 +74,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function fetchContracts(competence?: string): Promise<Contract[]> {
   const query = competence ? `?competence=${encodeURIComponent(competence)}` : "";
   return request<Contract[]>(`/contracts${query}`);
+}
+
+export function login(email: string, password: string): Promise<User> {
+  return request<User>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function logout(): Promise<void> {
+  return request<void>("/auth/logout", { method: "POST" });
+}
+
+export function fetchMe(): Promise<User> {
+  return request<User>("/auth/me");
 }
 
 export function createContract(payload: ContractCreatePayload): Promise<Contract> {

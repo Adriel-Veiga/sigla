@@ -6,6 +6,7 @@ export type ContractTab = (typeof CONTRACT_TABS)[number];
 
 export type Route =
   | { name: "dashboard" }
+  | { name: "login" }
   | {
       name: "contract";
       contractId: number;
@@ -20,6 +21,11 @@ function isContractTab(value: string | null): value is ContractTab {
 export function parseRoute(hash: string): Route {
   const [path, query = ""] = hash.replace(/^#\/?/, "").split("?");
   const params = new URLSearchParams(query);
+
+  if (path === "login") {
+    return { name: "login" };
+  }
+
   const match = /^contracts\/(\d+)$/.exec(path ?? "");
 
   if (!match) {
