@@ -142,6 +142,17 @@ class CycleUpdate(ApiModel):
     sms_compliance_ok: bool | None = None
 
 
+class ContractHistoryItemOut(ApiModel):
+    competence: str
+    due_date: date
+    steps_completed: int
+    steps_total: int
+    nf_protocol_pending: bool
+    performance_form_done: bool
+    sms_compliance_ok: bool | None
+    health: ContractHealthOut
+
+
 class ContractDetailOut(ContractOut):
     admin_inspector: str | None
     technical_inspector: str | None
@@ -152,3 +163,4 @@ class ContractDetailOut(ContractOut):
     competences: list[str]
     cycle: CycleOut | None
     employees: list[EmployeeOut]
+    history: list[ContractHistoryItemOut]

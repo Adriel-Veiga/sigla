@@ -121,6 +121,17 @@ export interface CycleStepUpdatePayload {
   note?: string | null;
 }
 
+export interface ContractHistoryItem {
+  competence: string;
+  dueDate: string;
+  stepsCompleted: number;
+  stepsTotal: number;
+  nfProtocolPending: boolean;
+  performanceFormDone: boolean;
+  smsComplianceOk: boolean | null;
+  health: ContractHealth;
+}
+
 export interface ContractDetail extends Contract {
   adminInspector: string | null;
   technicalInspector: string | null;
@@ -131,4 +142,5 @@ export interface ContractDetail extends Contract {
   competences: string[];
   cycle: Cycle | null;
   employees: Employee[];
+  history: ContractHistoryItem[];
 }

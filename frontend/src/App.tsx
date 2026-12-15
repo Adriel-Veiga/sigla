@@ -46,14 +46,16 @@ export default function App() {
         )}
       </main>
 
-      <button
-        type="button"
-        onClick={() => setDialogOpen(true)}
-        aria-label="Adicionar novo contrato"
-        className="fixed bottom-6 right-6 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-brand text-3xl font-light text-white shadow-lg transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        +
-      </button>
+      {route.name !== "contract" && (
+        <button
+          type="button"
+          onClick={() => setDialogOpen(true)}
+          aria-label="Adicionar novo contrato"
+          className="fixed bottom-6 right-6 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-brand text-3xl font-light text-white shadow-lg transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          +
+        </button>
+      )}
 
       <NewContractDialog
         open={isDialogOpen}

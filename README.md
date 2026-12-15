@@ -47,7 +47,7 @@ Pré-requisitos: Python 3.12+ e Node.js 20+.
 
 ```bash
 make install   # cria a venv, instala dependências Python e Node
-make seed      # aplica as migrações e cria 8 contratos de exemplo
+make seed      # aplica as migrações e cria 8 contratos de exemplo com histórico
 make dev       # API em :8000 e interface em :5173
 ```
 
@@ -100,12 +100,14 @@ arredondamento; a conversão de/para `R$` acontece na interface.
 
 - **Painel**: sidebar com a carteira e grid de cards com o semáforo; cada card abre o
   contrato.
-- **Detalhe do contrato** (`#/contracts/{id}`): três abas.
+- **Detalhe do contrato** (`#/contracts/{id}`): quatro abas.
   - *Dados cadastrais*: identificação, responsáveis, contratada/preposto e conformidade.
   - *Equipe*: efetivo alocado e checklist de integração, ASO e crachá por colaborador.
   - *Medição*: competência, prazo de pagamento, pendências (NF, desempenho, SMS) e as 7
     etapas da esteira.
-- **Novo contrato**: botão flutuante com modal.
+  - *Histórico*: fechamento de cada competência, com progresso, pendências e atalho para
+    a medição do mês.
+- **Novo contrato**: botão flutuante com modal (visível no painel).
 
 ## Regra do semáforo
 
@@ -119,6 +121,10 @@ arredondamento; a conversão de/para `R$` acontece na interface.
 Cada motivo é devolvido junto do status (`health.reasons`), o que permite explicar ao
 fiscal exatamente o que falta.
 
+No histórico, o semáforo de cada competência avalia só o fechamento da esteira (etapas,
+prazo, NF, desempenho e SMS): efetivo e documentação são o retrato de hoje e aparecem no
+semáforo da competência atual.
+
 ## Premissas do MVP
 
 - Sem autenticação: o app assume um único fiscal por instalação.
@@ -128,6 +134,5 @@ fiscal exatamente o que falta.
 
 ## Próximos passos
 
-- Histórico de ciclos por competência com comparativo entre meses.
 - Autenticação e escopo por fiscal, caso o app seja publicado.
 - Migração para PostgreSQL em ambiente com disco efêmero (SQLite é local).

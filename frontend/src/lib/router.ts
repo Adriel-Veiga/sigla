@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export const CONTRACT_TABS = ["dados", "equipe", "medicao"] as const;
+export const CONTRACT_TABS = ["dados", "equipe", "medicao", "historico"] as const;
 
 export type ContractTab = (typeof CONTRACT_TABS)[number];
 

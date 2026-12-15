@@ -6,6 +6,7 @@ import { contractPath, type ContractTab } from "../lib/router";
 import { ContractDetailsForm } from "./ContractDetailsForm";
 import { CycleSection } from "./CycleSection";
 import { HealthPanel } from "./HealthPanel";
+import { HistorySection } from "./HistorySection";
 import { StatusPill } from "./StatusPill";
 import { TeamSection } from "./TeamSection";
 
@@ -13,6 +14,7 @@ const TAB_LABELS: Record<ContractTab, string> = {
   dados: "Dados cadastrais",
   equipe: "Equipe",
   medicao: "Medição",
+  historico: "Histórico",
 };
 
 interface ContractDetailPageProps {
@@ -117,6 +119,7 @@ export function ContractDetailPage({ contractId, competence, tab }: ContractDeta
       )}
       {tab === "equipe" && <TeamSection detail={detail} onChanged={reload} />}
       {tab === "medicao" && <CycleSection detail={detail} onChanged={reload} />}
+      {tab === "historico" && <HistorySection detail={detail} />}
     </div>
   );
 }
