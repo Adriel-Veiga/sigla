@@ -9,13 +9,13 @@ describe("LoginPage", () => {
     render(<LoginPage onLogin={onLogin} />);
 
     fireEvent.change(screen.getByLabelText("E-mail"), {
-      target: { value: "fiscal@sigla.local" },
+      target: { value: "dono@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "sigla-fiscal" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "senha-segura" } });
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() =>
-      expect(onLogin).toHaveBeenCalledWith("fiscal@sigla.local", "sigla-fiscal"),
+      expect(onLogin).toHaveBeenCalledWith("dono@example.com", "senha-segura"),
     );
   });
 
@@ -27,7 +27,7 @@ describe("LoginPage", () => {
     expect(submit.disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText("E-mail"), {
-      target: { value: "fiscal@sigla.local" },
+      target: { value: "dono@example.com" },
     });
 
     expect(submit.disabled).toBe(true);
@@ -42,7 +42,7 @@ describe("LoginPage", () => {
     render(<LoginPage onLogin={onLogin} />);
 
     fireEvent.change(screen.getByLabelText("E-mail"), {
-      target: { value: "fiscal@sigla.local" },
+      target: { value: "dono@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "errada" } });
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));

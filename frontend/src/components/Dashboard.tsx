@@ -14,7 +14,7 @@ export function Dashboard({ contracts, isLoading, error, onRetry, onCreateClick 
     <>
       <header className="mb-8">
         <h1 className="text-2xl font-light tracking-[0.08em] sm:text-3xl">
-          ESTADO DOS CONTRATOS
+          STATUS DOS CONTRATOS
         </h1>
         <p className="mt-2 text-sm text-neutral-500">
           {contracts.length > 0

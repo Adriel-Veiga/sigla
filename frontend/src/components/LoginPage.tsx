@@ -34,7 +34,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           Gestão de contratos
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Entre com sua conta institucional para ver sua carteira.
+          Entre para acessar sua carteira de contratos.
         </p>
 
         <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-5">

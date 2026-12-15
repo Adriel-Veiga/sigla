@@ -11,11 +11,6 @@ interface ContractSidebarProps {
 
 const SKELETON_ITEMS = 5;
 
-const ROLE_LABELS: Record<User["role"], string> = {
-  ADMIN: "Administrador",
-  FISCAL: "Fiscal de contrato",
-};
-
 export function ContractSidebar({
   contracts,
   isLoading,
@@ -64,7 +59,7 @@ export function ContractSidebar({
 
         <div className="mt-8 border-t border-neutral-400/30 pt-4">
           <p className="text-sm font-medium text-neutral-800">{user.name}</p>
-          <p className="text-xs text-neutral-600">{ROLE_LABELS[user.role]}</p>
+          <p className="truncate text-xs text-neutral-600">{user.email}</p>
           <button
             type="button"
             onClick={() => void onLogout()}

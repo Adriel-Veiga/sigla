@@ -2,7 +2,16 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: "FISCAL" | "ADMIN";
+}
+
+export interface SetupStatus {
+  needsSetup: boolean;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
 }
 
 export type HealthLevel = "GREEN" | "YELLOW" | "RED";
