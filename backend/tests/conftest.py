@@ -63,5 +63,13 @@ def anonymous_client(session_factory, test_user) -> TestClient:
 
 
 @pytest.fixture()
+def setup_client(session_factory) -> TestClient:
+    _install_override(session_factory)
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture()
 def today() -> date:
     return date.today()

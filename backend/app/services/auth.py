@@ -2,10 +2,9 @@ import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.domain.roles import UserRole
 from app.domain.security import hash_password, verify_password
 from app.models import AuthSession, User
 
@@ -20,8 +19,17 @@ class EmailAlreadyUsedError(Exception):
         self.email = email
 
 
+class SetupAlreadyCompletedError(Exception):
+    def __init__(self) -> None:
+        super().__init__("A conta do SIGLA já foi criada.")
+
+
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def has_users(session: Session) -> bool:
+    return bool(session.scalar(select(func.count()).select_from(User)))
 
 
 def create_user(
@@ -30,7 +38,6 @@ def create_user(
     name: str,
     email: str,
     password: str,
-    role: UserRole = UserRole.FISCAL,
 ) -> User:
     normalized = email.strip().lower()
     if session.scalar(select(User).where(User.email == normalized)):
@@ -40,12 +47,29 @@ def create_user(
         name=name.strip(),
         email=normalized,
         password_hash=hash_password(password),
-        role=role.value,
     )
     session.add(user)
     session.commit()
     session.refresh(user)
     return user
+
+
+def register_first_user(
+    session: Session,
+    *,
+    name: str,
+    email: str,
+    password: str,
+) -> User:
+    if has_users(session):
+        raise SetupAlreadyCompletedError()
+    return create_user(session, name=name, email=email, password=password)
+
+
+def reset_account(session: Session) -> None:
+    session.execute(delete(AuthSession))
+    session.execute(delete(User))
+    session.commit()
 
 
 def authenticate(session: Session, email: str, password: str) -> User | None:

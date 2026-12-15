@@ -25,11 +25,24 @@ class LoginRequest(ApiModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class RegisterRequest(ApiModel):
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(
+        min_length=3,
+        max_length=160,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    )
+    password: str = Field(min_length=8, max_length=200)
+
+
+class SetupStatusOut(ApiModel):
+    needs_setup: bool
+
+
 class UserOut(ApiModel):
     id: int
     name: str
     email: str
-    role: str
 
 
 class ContractCreate(ApiModel):
