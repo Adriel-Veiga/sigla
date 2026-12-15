@@ -1,9 +1,15 @@
 from fastapi.testclient import TestClient
 
 TEST_USER = {
-    "name": "Fiscal Teste",
-    "email": "fiscal@example.com",
+    "name": "Dono do SIGLA",
+    "email": "dono@example.com",
     "password": "senha-segura",
+}
+
+REGISTER_USER = {
+    "name": "Primeiro Usuário",
+    "email": "primeiro@example.com",
+    "password": "senha-forte",
 }
 
 

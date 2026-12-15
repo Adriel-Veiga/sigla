@@ -7,12 +7,13 @@ import { ContractSidebar } from "./components/ContractSidebar";
 import { Dashboard } from "./components/Dashboard";
 import { LoginPage } from "./components/LoginPage";
 import { NewContractDialog } from "./components/NewContractDialog";
+import { RegisterPage } from "./components/RegisterPage";
 import { useAuth } from "./hooks/useAuth";
 import { useContracts } from "./hooks/useContracts";
 import { useRoute } from "./lib/router";
 
 export default function App() {
-  const { user, status, signIn, signOut } = useAuth();
+  const { user, needsSetup, status, signIn, signUp, signOut } = useAuth();
 
   if (status === "loading") {
     return (
@@ -23,7 +24,7 @@ export default function App() {
   }
 
   if (!user) {
-    return <LoginPage onLogin={signIn} />;
+    return needsSetup ? <RegisterPage onRegister={signUp} /> : <LoginPage onLogin={signIn} />;
   }
 
   return <SignedInApp user={user} onLogout={signOut} />;

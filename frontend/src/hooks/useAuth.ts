@@ -1,33 +1,53 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { fetchMe, login, logout } from "../api/client";
+import { fetchMe, fetchSetupStatus, login, logout, register } from "../api/client";
 import type { User } from "../api/types";
 
 type AuthStatus = "loading" | "ready";
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [status, setStatus] = useState<AuthStatus>("loading");
 
   useEffect(() => {
     let active = true;
 
-    fetchMe()
-      .then((me) => {
+    const load = async () => {
+      let setupPending = false;
+      try {
+        setupPending = (await fetchSetupStatus()).needsSetup;
+      } catch {
+        setupPending = false;
+      }
+
+      if (!active) {
+        return;
+      }
+      setNeedsSetup(setupPending);
+
+      if (setupPending) {
+        setUser(null);
+        return;
+      }
+
+      try {
+        const me = await fetchMe();
         if (active) {
           setUser(me);
         }
-      })
-      .catch(() => {
+      } catch {
         if (active) {
           setUser(null);
         }
-      })
-      .finally(() => {
-        if (active) {
-          setStatus("ready");
-        }
-      });
+      }
+    };
+
+    void load().finally(() => {
+      if (active) {
+        setStatus("ready");
+      }
+    });
 
     const handleUnauthorized = () => setUser(null);
     window.addEventListener("sigla:unauthorized", handleUnauthorized);
@@ -44,6 +64,13 @@ export function useAuth() {
     return me;
   }, []);
 
+  const signUp = useCallback(async (name: string, email: string, password: string) => {
+    const me = await register({ name, email, password });
+    setUser(me);
+    setNeedsSetup(false);
+    return me;
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       await logout();
@@ -52,5 +79,5 @@ export function useAuth() {
     }
   }, []);
 
-  return { user, status, signIn, signOut };
+  return { user, needsSetup, status, signIn, signUp, signOut };
 }

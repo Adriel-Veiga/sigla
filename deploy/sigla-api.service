@@ -1,0 +1,22 @@
+[Unit]
+Description=SIGLA API
+After=network.target
+
+[Service]
+Type=simple
+User=sigla
+Group=sigla
+WorkingDirectory=/opt/sigla/backend
+EnvironmentFile=/etc/sigla/sigla.env
+ExecStart=/opt/sigla/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sigla/backend
+
+[Install]
+WantedBy=multi-user.target

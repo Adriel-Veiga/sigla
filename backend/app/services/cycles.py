@@ -1,13 +1,11 @@
 from datetime import UTC, date, datetime
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain.competence import current_competence, default_due_date, next_competence
 from app.domain.cycle_steps import STEP_LABELS, STEP_ORDER, StepKey, StepStatus
 from app.models import Contract, Cycle, CycleStep
 from app.schemas import CycleCreate, CycleOut, CycleStepOut, CycleStepUpdate, CycleUpdate
-from app.services.access import scoped_contract_query
 from app.services.errors import (
     ContractNotFoundError,
     CycleAlreadyExistsError,
@@ -41,9 +39,8 @@ def create_contract_cycle(
     contract_id: int,
     payload: CycleCreate,
     today: date | None = None,
-    fiscal_id: int | None = None,
 ) -> Cycle:
-    contract = session.scalar(scoped_contract_query(contract_id, fiscal_id))
+    contract = session.get(Contract, contract_id)
     if contract is None:
         raise ContractNotFoundError(contract_id)
 
@@ -57,22 +54,12 @@ def create_contract_cycle(
     return cycle
 
 
-def _cycle_query(cycle_id: int, fiscal_id: int | None):
-    query = select(Cycle).where(Cycle.id == cycle_id)
-    if fiscal_id is not None:
-        query = query.join(Contract, Cycle.contract_id == Contract.id).where(
-            Contract.fiscal_id == fiscal_id
-        )
-    return query
-
-
 def update_cycle(
     session: Session,
     cycle_id: int,
     payload: CycleUpdate,
-    fiscal_id: int | None = None,
 ) -> Cycle | None:
-    cycle = session.scalar(_cycle_query(cycle_id, fiscal_id))
+    cycle = session.get(Cycle, cycle_id)
     if cycle is None:
         return None
 
@@ -89,9 +76,8 @@ def update_cycle_step(
     cycle_id: int,
     step_key: StepKey,
     payload: CycleStepUpdate,
-    fiscal_id: int | None = None,
 ) -> Cycle | None:
-    cycle = session.scalar(_cycle_query(cycle_id, fiscal_id))
+    cycle = session.get(Cycle, cycle_id)
     if cycle is None:
         return None
 

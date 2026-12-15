@@ -10,6 +10,8 @@ import type {
   Employee,
   EmployeeCreatePayload,
   EmployeeUpdatePayload,
+  RegisterPayload,
+  SetupStatus,
   User,
 } from "./types";
 
@@ -74,6 +76,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function fetchContracts(competence?: string): Promise<Contract[]> {
   const query = competence ? `?competence=${encodeURIComponent(competence)}` : "";
   return request<Contract[]>(`/contracts${query}`);
+}
+
+export function fetchSetupStatus(): Promise<SetupStatus> {
+  return request<SetupStatus>("/auth/setup");
+}
+
+export function register(payload: RegisterPayload): Promise<User> {
+  return request<User>("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function login(email: string, password: string): Promise<User> {
