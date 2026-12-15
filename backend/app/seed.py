@@ -6,14 +6,22 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.domain.competence import add_months, current_competence
-from app.models import Contract, Cycle, Employee
+from app.domain.roles import UserRole
+from app.models import Contract, Cycle, Employee, User
 from app.schemas import ContractCreate
+from app.services.auth import create_user
 from app.services.contracts import create_contract
 from app.services.cycles import create_cycle
 
 # Duas competências anteriores fechadas em dia, para o histórico ter o que
 # comparar já na primeira execução.
 HISTORY_MONTHS = (2, 1)
+
+# Credenciais de demonstração; troque-as antes de publicar o site.
+SEED_USERS: tuple[tuple[str, str, str, UserRole], ...] = (
+    ("Administrador", "admin@sigla.local", "sigla-admin", UserRole.ADMIN),
+    ("Ana Paula Ribeiro", "fiscal@sigla.local", "sigla-fiscal", UserRole.FISCAL),
+)
 
 
 @dataclass(frozen=True)
@@ -173,11 +181,27 @@ def add_history(session: Session, contract: Contract, today: date) -> None:
             step.completed_at = datetime.now(UTC)
 
 
+def ensure_users(session: Session) -> dict[str, User]:
+    users: dict[str, User] = {}
+    for name, email, password, role in SEED_USERS:
+        user = session.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = create_user(session, name=name, email=email, password=password, role=role)
+        users[role.value] = user
+    return users
+
+
 def run(session: Session, today: date | None = None) -> int:
     reference_day = today or date.today()
+    users = ensure_users(session)
+    fiscal = users[UserRole.FISCAL.value]
+
     existing = {
         contract.sap_number: contract for contract in session.scalars(select(Contract)).all()
     }
+    for contract in existing.values():
+        if contract.fiscal_id is None:
+            contract.fiscal_id = fiscal.id
 
     created = 0
     for fixture in FIXTURES:
@@ -191,7 +215,7 @@ def run(session: Session, today: date | None = None) -> int:
                 sms_required=fixture.sms_required,
                 expected_headcount=fixture.expected_headcount,
             )
-            contract = create_contract(session, payload, reference_day)
+            contract = create_contract(session, payload, reference_day, fiscal_id=fiscal.id)
             apply_fixture(session, contract, fixture, reference_day)
             created += 1
 

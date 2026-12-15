@@ -1,7 +1,8 @@
 from sqlalchemy.orm import Session
 
-from app.models import Contract, Employee
+from app.models import Employee
 from app.schemas import EmployeeCreate, EmployeeOut, EmployeeUpdate
+from app.services.access import scoped_contract_query, scoped_employee_query
 from app.services.errors import ContractNotFoundError
 
 
@@ -9,8 +10,9 @@ def create_employee(
     session: Session,
     contract_id: int,
     payload: EmployeeCreate,
+    fiscal_id: int | None = None,
 ) -> Employee:
-    contract = session.get(Contract, contract_id)
+    contract = session.scalar(scoped_contract_query(contract_id, fiscal_id))
     if contract is None:
         raise ContractNotFoundError(contract_id)
 
@@ -25,8 +27,9 @@ def update_employee(
     session: Session,
     employee_id: int,
     payload: EmployeeUpdate,
+    fiscal_id: int | None = None,
 ) -> Employee | None:
-    employee = session.get(Employee, employee_id)
+    employee = session.scalar(scoped_employee_query(employee_id, fiscal_id))
     if employee is None:
         return None
 
@@ -38,8 +41,8 @@ def update_employee(
     return employee
 
 
-def delete_employee(session: Session, employee_id: int) -> bool:
-    employee = session.get(Employee, employee_id)
+def delete_employee(session: Session, employee_id: int, fiscal_id: int | None = None) -> bool:
+    employee = session.scalar(scoped_employee_query(employee_id, fiscal_id))
     if employee is None:
         return False
 
