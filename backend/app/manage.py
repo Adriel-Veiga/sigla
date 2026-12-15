@@ -2,6 +2,14 @@ import argparse
 
 from app.db import SessionLocal
 from app.services.auth import reset_account
+from app.services.contracts import clear_contracts
+
+
+def _confirm(prompt: str, skip: bool) -> bool:
+    if skip:
+        return True
+    answer = input(f"{prompt} Digite SIM para continuar: ")
+    return answer.strip() == "SIM"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,25 +29,48 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="não pede confirmação",
     )
+
+    clear = subparsers.add_parser(
+        "clear-contracts",
+        help="apaga todos os contratos, colaboradores e ciclos",
+    )
+    clear.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="não pede confirmação",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.yes:
-        answer = input(
-            "Isso apaga a conta e as sessões do SIGLA. Digite SIM para continuar: "
-        )
-        if answer.strip() != "SIM":
+    if args.command == "reset-account":
+        if not _confirm("Isso apaga a conta e as sessões do SIGLA.", args.yes):
             print("Operação cancelada.")
             return 1
 
-    with SessionLocal() as session:
-        reset_account(session)
+        with SessionLocal() as session:
+            reset_account(session)
 
-    print("Conta removida. O próximo acesso pedirá um novo cadastro.")
-    return 0
+        print("Conta removida. O próximo acesso pedirá um novo cadastro.")
+        return 0
+
+    if args.command == "clear-contracts":
+        if not _confirm(
+            "Isso apaga TODOS os contratos, colaboradores e ciclos.", args.yes
+        ):
+            print("Operação cancelada.")
+            return 1
+
+        with SessionLocal() as session:
+            removed = clear_contracts(session)
+
+        print(f"{removed} contrato(s) removido(s).")
+        return 0
+
+    return 1
 
 
 if __name__ == "__main__":

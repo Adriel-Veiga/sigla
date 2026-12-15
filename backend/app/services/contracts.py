@@ -77,6 +77,14 @@ def _contract_query():
     )
 
 
+def clear_contracts(session: Session) -> int:
+    contracts = session.scalars(_contract_query()).all()
+    for contract in contracts:
+        session.delete(contract)
+    session.commit()
+    return len(contracts)
+
+
 def list_contracts(
     session: Session,
     competence: str,

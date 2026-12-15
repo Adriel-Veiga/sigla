@@ -28,7 +28,7 @@ backend/
     api/           rotas FastAPI
     models.py      tabelas SQLAlchemy
     schemas.py     contratos de entrada/saída (Pydantic)
-    seed.py        dados de exemplo
+    seed.py        dados de exemplo (apenas desenvolvimento)
   alembic/         migrações
   tests/           pytest
 frontend/
@@ -48,7 +48,7 @@ Pré-requisitos: Python 3.12+ e Node.js 20+.
 
 ```bash
 make install   # cria a venv, instala dependências Python e Node
-make seed      # aplica as migrações e cria 8 contratos de exemplo com histórico
+make migrate   # cria o banco vazio
 make dev       # API em :8000 e interface em :5173
 ```
 
@@ -56,10 +56,14 @@ Acesse <http://127.0.0.1:5173>. No primeiro acesso, o SIGLA pede o **cadastro da
 única conta** do sistema; depois disso, só o login. A documentação interativa da API
 fica em <http://127.0.0.1:8000/docs>.
 
+Para carregar 8 contratos de demonstração em desenvolvimento: `make seed`. Em produção,
+não rode o seed: o sistema deve começar vazio.
+
 Para rodar cada parte separadamente: `make backend` e `make frontend`.
 
 Para apagar a conta e voltar ao cadastro inicial (útil em desenvolvimento ou se a
-senha for perdida): `make reset-account`.
+senha for perdida): `make reset-account`. Para apagar os contratos de exemplo e
+começar com a carteira vazia: `make clear-contracts`.
 
 ## Comandos
 
@@ -69,8 +73,9 @@ senha for perdida): `make reset-account`.
 | `make lint` | ruff + eslint + typecheck |
 | `make check` | lint, testes e build do frontend |
 | `make migrate` | aplica as migrações pendentes |
-| `make seed` | popula o banco com dados de exemplo (idempotente) |
+| `make seed` | popula o banco com dados de exemplo para desenvolvimento (idempotente) |
 | `make reset-account` | apaga a conta e as sessões para permitir um novo cadastro |
+| `make clear-contracts` | apaga todos os contratos, colaboradores e ciclos |
 
 ## API
 

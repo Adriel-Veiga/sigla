@@ -65,11 +65,14 @@ Aplique as migrações:
 sudo -u sigla bash -lc 'cd /opt/sigla/backend && .venv/bin/alembic upgrade head'
 ```
 
-Opcional: criar os 8 contratos de demonstração (não crie a conta; o primeiro acesso
-pelo navegador fará o cadastro):
+O banco começa **vazio**: não rode `python -m app.seed` em produção, porque ele cria os
+8 contratos de demonstração. O primeiro acesso pelo navegador fará o cadastro da conta
+e a carteira ficará pronta para receber os contratos reais.
+
+Se o seed for executado por engano, remova os exemplos com:
 
 ```bash
-sudo -u sigla bash -lc 'cd /opt/sigla/backend && .venv/bin/python -m app.seed'
+sudo -u sigla bash -lc 'cd /opt/sigla/backend && .venv/bin/python -m app.manage clear-contracts'
 ```
 
 ## 5. Frontend
