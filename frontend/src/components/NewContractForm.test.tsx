@@ -8,7 +8,7 @@ function fillValidForm() {
   fireEvent.change(screen.getByLabelText("Objeto do contrato"), {
     target: { value: "Manutenção predial" },
   });
-  fireEvent.change(screen.getByLabelText("Valor global (R$)"), {
+  fireEvent.change(screen.getByLabelText("Valor global"), {
     target: { value: "1.250.000,00" },
   });
   fireEvent.change(screen.getByLabelText("Gerente do contrato"), {
@@ -42,8 +42,51 @@ describe("NewContractForm", () => {
       sapNumber: "4500123456",
       object: "Manutenção predial",
       globalValueCents: 125_000_000,
+      currency: "BRL",
       managerName: "Ana Paula",
     });
+  });
+
+  it("submits the selected currency", async () => {
+    const onCreate = vi.fn().mockResolvedValue(undefined);
+    render(<NewContractForm onCreate={onCreate} onCancel={() => undefined} />);
+
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText("Moeda"), { target: { value: "USD" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ currency: "USD" }));
+  });
+
+  it("accepts exactly the maximum global value", async () => {
+    const onCreate = vi.fn().mockResolvedValue(undefined);
+    render(<NewContractForm onCreate={onCreate} onCancel={() => undefined} />);
+
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText("Valor global"), {
+      target: { value: "900.000.000,00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ globalValueCents: 90_000_000_000 }),
+    );
+  });
+
+  it("blocks values above the maximum", () => {
+    const onCreate = vi.fn();
+    render(<NewContractForm onCreate={onCreate} onCancel={() => undefined} />);
+
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText("Valor global"), {
+      target: { value: "900.000.000,01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(screen.getByText(/O valor máximo é R\$\s900\.000\.000,00\./)).toBeTruthy();
+    expect(onCreate).not.toHaveBeenCalled();
   });
 
   it("shows the server error returned by onCreate", async () => {

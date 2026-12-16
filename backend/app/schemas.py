@@ -6,6 +6,9 @@ from pydantic.alias_generators import to_camel
 from app.domain.cycle_steps import StepKey, StepStatus
 from app.domain.health import HealthLevel, Severity
 
+# Limite de 900 milhões na moeda do contrato (R$ 900.000.000,00).
+MAX_GLOBAL_VALUE_CENTS = 90_000_000_000
+
 
 class ApiModel(BaseModel):
     model_config = ConfigDict(
@@ -48,7 +51,7 @@ class UserOut(ApiModel):
 class ContractCreate(ApiModel):
     sap_number: str = Field(min_length=1, max_length=40)
     object: str = Field(min_length=1, max_length=500)
-    global_value_cents: int = Field(gt=0)
+    global_value_cents: int = Field(gt=0, le=MAX_GLOBAL_VALUE_CENTS)
     manager_name: str = Field(min_length=1, max_length=120)
     currency: str = Field(default="BRL", pattern=r"^[A-Z]{3}$")
     admin_inspector: str | None = Field(default=None, max_length=120)
@@ -94,7 +97,7 @@ class ContractOut(ApiModel):
 class ContractUpdate(ApiModel):
     sap_number: str | None = Field(default=None, min_length=1, max_length=40)
     object: str | None = Field(default=None, min_length=1, max_length=500)
-    global_value_cents: int | None = Field(default=None, gt=0)
+    global_value_cents: int | None = Field(default=None, gt=0, le=MAX_GLOBAL_VALUE_CENTS)
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     manager_name: str | None = Field(default=None, min_length=1, max_length=120)
     admin_inspector: str | None = Field(default=None, max_length=120)

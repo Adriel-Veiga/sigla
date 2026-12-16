@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import type { ContractCreatePayload } from "../api/types";
+import { CURRENCIES, MAX_GLOBAL_VALUE_CENTS, maxGlobalValueLabel } from "../lib/contracts";
 import { parseCurrencyToCents } from "../lib/format";
 import { Field, INPUT_CLASSES } from "./ui/Field";
 
@@ -20,6 +21,7 @@ export function NewContractForm({ onCreate, onCancel }: NewContractFormProps) {
   const [sapNumber, setSapNumber] = useState("");
   const [object, setObject] = useState("");
   const [globalValue, setGlobalValue] = useState("");
+  const [currency, setCurrency] = useState("BRL");
   const [managerName, setManagerName] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -36,6 +38,8 @@ export function NewContractForm({ onCreate, onCancel }: NewContractFormProps) {
     const valueCents = parseCurrencyToCents(globalValue);
     if (valueCents === null) {
       nextErrors.globalValue = "Informe um valor maior que zero (ex.: 1.250.000,00).";
+    } else if (valueCents > MAX_GLOBAL_VALUE_CENTS) {
+      nextErrors.globalValue = `O valor máximo é ${maxGlobalValueLabel(currency)}.`;
     }
     if (!managerName.trim()) {
       nextErrors.managerName = "Informe o gerente do contrato.";
@@ -59,6 +63,7 @@ export function NewContractForm({ onCreate, onCancel }: NewContractFormProps) {
         sapNumber: sapNumber.trim(),
         object: object.trim(),
         globalValueCents: valueCents,
+        currency,
         managerName: managerName.trim(),
       });
     } catch (cause) {
@@ -98,18 +103,35 @@ export function NewContractForm({ onCreate, onCancel }: NewContractFormProps) {
         />
       </Field>
 
-      <Field id="globalValue" label="Valor global (R$)" error={errors.globalValue}>
-        <input
-          id="globalValue"
-          value={globalValue}
-          onChange={(event) => setGlobalValue(event.target.value)}
-          placeholder="Ex.: 1.250.000,00"
-          inputMode="decimal"
-          aria-invalid={Boolean(errors.globalValue)}
-          aria-describedby={errors.globalValue ? "globalValue-error" : undefined}
-          className={INPUT_CLASSES}
-        />
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <Field id="globalValue" label="Valor global" error={errors.globalValue}>
+          <input
+            id="globalValue"
+            value={globalValue}
+            onChange={(event) => setGlobalValue(event.target.value)}
+            placeholder="Ex.: 1.250.000,00"
+            inputMode="decimal"
+            aria-invalid={Boolean(errors.globalValue)}
+            aria-describedby={errors.globalValue ? "globalValue-error" : undefined}
+            className={INPUT_CLASSES}
+          />
+        </Field>
+
+        <Field id="currency" label="Moeda">
+          <select
+            id="currency"
+            value={currency}
+            onChange={(event) => setCurrency(event.target.value)}
+            className={INPUT_CLASSES}
+          >
+            {CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
 
       <Field id="managerName" label="Gerente do contrato" error={errors.managerName}>
         <input

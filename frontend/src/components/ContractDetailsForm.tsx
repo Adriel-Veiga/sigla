@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import type { ContractDetail, ContractUpdatePayload } from "../api/types";
+import { CURRENCIES, MAX_GLOBAL_VALUE_CENTS, maxGlobalValueLabel } from "../lib/contracts";
 import { formatCentsForInput, parseCurrencyToCents } from "../lib/format";
 import { Field, INPUT_CLASSES } from "./ui/Field";
 
@@ -25,8 +26,6 @@ type FormState = {
   expectedHeadcount: string;
   isActive: boolean;
 };
-
-const CURRENCIES = ["BRL", "USD", "EUR"];
 
 function toNullable(value: string): string | null {
   const trimmed = value.trim();
@@ -75,6 +74,8 @@ export function ContractDetailsForm({ detail, onSave }: ContractDetailsFormProps
     const valueCents = parseCurrencyToCents(form.globalValue);
     if (valueCents === null) {
       nextErrors.globalValue = "Informe um valor maior que zero.";
+    } else if (valueCents > MAX_GLOBAL_VALUE_CENTS) {
+      nextErrors.globalValue = `O valor máximo é ${maxGlobalValueLabel(form.currency)}.`;
     }
     const headcount = Number.parseInt(form.expectedHeadcount, 10);
     if (!Number.isInteger(headcount) || headcount < 0) {

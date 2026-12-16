@@ -107,6 +107,29 @@ def test_update_contract_validates_global_value(client):
     assert response.status_code == 422
 
 
+def test_update_contract_accepts_value_at_the_limit(client):
+    contract = create_contract(client)
+
+    response = client.patch(
+        f"/api/v1/contracts/{contract['id']}",
+        json={"globalValueCents": 90_000_000_000},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["globalValueCents"] == 90_000_000_000
+
+
+def test_update_contract_rejects_value_above_the_limit(client):
+    contract = create_contract(client)
+
+    response = client.patch(
+        f"/api/v1/contracts/{contract['id']}",
+        json={"globalValueCents": 90_000_000_001},
+    )
+
+    assert response.status_code == 422
+
+
 def test_employee_lifecycle_updates_the_health(client):
     contract = create_contract(client)
     detail_url = f"/api/v1/contracts/{contract['id']}"

@@ -52,6 +52,7 @@ export interface ContractCreatePayload {
   sapNumber: string;
   object: string;
   globalValueCents: number;
+  currency?: string;
   managerName: string;
 }
 
