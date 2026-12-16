@@ -26,7 +26,13 @@ def _postgres_connect_args(database_url: str) -> dict[str, object]:
     host = make_url(database_url).host
     if host in {"localhost", "127.0.0.1", "::1"}:
         return {}
-    return {"ssl_context": ssl.create_default_context()}
+
+    # O pooler do Supabase usa uma CA própria e recomenda sslmode=require:
+    # a conexão é criptografada, mas o certificado não é validado.
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return {"ssl_context": context}
 
 
 def build_engine(database_url: str) -> Engine:

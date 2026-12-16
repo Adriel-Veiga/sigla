@@ -104,4 +104,6 @@ Para limpar contratos de exemplo nesse banco, troque `reset-account` por
 - A senha do Supabase fica apenas na variável de ambiente `SIGLA_DATABASE_URL` do
   Render; não a coloque no repositório.
 - O cookie de sessão usa `Secure` e `HttpOnly`, e o site é servido por HTTPS.
-- O Supabase free não tem IP fixo; a conexão usa SSL e a session pooler do Supabase.
+- O Supabase não tem IP fixo; a conexão usa o session pooler com TLS. Como o pooler
+  usa uma CA própria, o backend usa o equivalente a `sslmode=require`: a conexão é
+  criptografada, mas o certificado não é validado.
