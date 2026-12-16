@@ -2,7 +2,7 @@ from datetime import date
 
 from sqlalchemy import func, select
 
-from app.models import Contract, Cycle, CycleStep, Employee
+from app.models import Contract, Cycle, CycleStep, CycleSubstep, Employee
 from app.schemas import ContractCreate
 from app.services.contracts import clear_contracts, create_contract
 
@@ -21,7 +21,7 @@ def test_clear_contracts_removes_contracts_and_children(session):
 
     assert clear_contracts(session) == 1
 
-    for model in (Contract, Cycle, CycleStep, Employee):
+    for model in (Contract, Cycle, CycleStep, CycleSubstep, Employee):
         assert session.scalar(select(func.count()).select_from(model)) == 0
 
 

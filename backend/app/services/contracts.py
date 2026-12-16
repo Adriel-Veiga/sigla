@@ -125,8 +125,8 @@ def get_contract_detail(
     return ContractDetailOut(
         **base.model_dump(),
         admin_inspector=contract.admin_inspector,
-        technical_inspector=contract.technical_inspector,
-        contractor_name=contract.contractor_name,
+        technical_inspectors=contract.technical_inspectors or [],
+        backup_inspector=contract.backup_inspector,
         preposto_name=contract.preposto_name,
         preposto_email=contract.preposto_email,
         preposto_phone=contract.preposto_phone,

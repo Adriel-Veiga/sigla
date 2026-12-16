@@ -29,7 +29,7 @@ Informações fixas ou de consulta rápida do contrato:
 * **Identificação:** Número do contrato / Referência **SAP**.
 * **Objeto:** Resumo do serviço prestado.
 * **Financeiro:** Valor global e a moeda do contrato.
-* **Responsáveis Internos:** Nome do Gerente do Contrato, Fiscal Administrativo e Fiscal Técnico.
+* **Responsáveis Internos:** Nome do Gerente do Contrato, Fiscal Administrativo, um ou mais Fiscais Técnicos e Fiscal de Backup.
 * **Responsáveis da Contratada:** Identificação e contato dos **Prepostos**.
 * **Requisito de SMS:** Indicador (Sim/Não) se o contrato exige acompanhamento de *Segurança, Meio Ambiente e Saúde*.
 
@@ -43,16 +43,13 @@ Informações fixas ou de consulta rápida do contrato:
 Como todo mês ocorre a medição para pagamento do fornecedor, o sistema funcionará como um **rastreador de etapas** (tipo um *tracker* de entrega) para garantir que nenhum passo seja pulado:
 
 ```text
-[1. Cálculo & RO] ➔ [2. Relatório] ➔ [3. Aprovação] ➔ [4. Medição & SAP] ➔ [5. FRS] ➔ [6. RM] ➔ [7. ANL (Pago)]
+[1. RO] ➔ [2. Relatório] ➔ [3. Medição] ➔ [4. Aprovação de NL e pagamento]
 ```
 
-1. **Abertura de RO (Registro de Ocorrência):** Cálculo do que foi executado e registro dos serviços realizados no mês.
+1. **RO:** Registro dos serviços realizados no mês.
 2. **Relatório Consolidado:** Geração do documento compilando os serviços do RO.
-3. **Aprovação Gerencial:** Envio e validação do relatório para o Gerente do contrato.
-4. **Medição e Pedido no SAP:** Lançamento oficial da medição e geração do pedido de compra/serviço no sistema SAP.
-5. **Criação da FRS:** Emissão da *Folha de Registro de Serviço*.
-6. **Criação do RM:** Geração do *Registro de Medição* (ou requisição vinculada ao fluxo).
-7. **Emissão do NL:** Necessidade de Liberação (*Autorização/Aviso de Liquidação*) para efetivar o pagamento ao fornecedor.
+3. **Medição:** Acompanhamento dos subitens obrigatórios **Pedido**, **FRS**, **RM** e **NL**.
+4. **Aprovação de NL e pagamento:** Aprovação de NL pelo gerente, liberação de pagamento para os funcionários, envio de documento para os fornecedores e protocolo de NF com pendência.
 
 ---
 
@@ -60,5 +57,5 @@ Como todo mês ocorre a medição para pagamento do fornecedor, o sistema funcio
 
 1. **Setup Inicial:** O fiscal cadastra seus contratos pelo botão `+`, preenchendo os dados básicos (SAP, valor, gerente, preposto e se possui SMS).
 2. **Acompanhamento Diário:** Ao abrir o sistema, o fiscal bate o olho nos cards da tela inicial. Se um card está **Amarelo**, ele clica nele para ver o que falta (ex: *"Falta validar o cadastro de 2 colaboradores"* ou *"Aguardando aprovação do gerente no relatório consolidado"*).
-3. **Fechamento do Mês:** O fiscal entra na aba de **Medição Mensal** do contrato e vai marcando os *checkboxes* conforme avança nas etapas (RO ➔ Relatório ➔ SAP ➔ FRS ➔ RM ➔ ANL).
+3. **Fechamento do Mês:** O fiscal entra na aba de **Medição Mensal** do contrato e vai marcando os subitens conforme avança no fluxo (RO ➔ Relatório ➔ Medição ➔ Aprovação de NL e pagamento).
 4. **Conclusão:** Quando a etapa **NL** é concluída e não há pendências de NF ou formulário de desempenho, o card do contrato na tela inicial fica **Verde** até o início do próximo ciclo mensal.

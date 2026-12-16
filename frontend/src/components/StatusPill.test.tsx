@@ -18,10 +18,10 @@ describe("StatusPill", () => {
     render(
       <StatusPill
         level="YELLOW"
-        reasons={[{ code: "CYCLE_INCOMPLETE", severity: "WARNING", message: "3 de 7 etapas" }]}
+        reasons={[{ code: "CYCLE_INCOMPLETE", severity: "WARNING", message: "3 de 4 etapas" }]}
       />,
     );
 
-    expect(screen.getByTitle("3 de 7 etapas")).toBeTruthy();
+    expect(screen.getByTitle("3 de 4 etapas")).toBeTruthy();
   });
 });

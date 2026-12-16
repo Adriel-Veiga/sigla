@@ -19,12 +19,39 @@ describe("ContractDetailsForm", () => {
         globalValueCents: 12_500_000,
         managerName: "Ana Paula Ribeiro",
         adminInspector: null,
-        contractorName: null,
+        technicalInspectors: [],
+        backupInspector: null,
         expectedHeadcount: 2,
         isActive: true,
       }),
     );
     expect(await screen.findByText("Dados atualizados.")).toBeTruthy();
+    expect(screen.queryByLabelText("Contratada")).toBeNull();
+  });
+
+  it("allows multiple technical inspectors and a backup inspector", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<ContractDetailsForm detail={buildContractDetail()} onSave={onSave} />);
+
+    fireEvent.change(screen.getByLabelText("Fiscal técnico 1"), {
+      target: { value: "Ana Fiscal" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar fiscal técnico" }));
+    fireEvent.change(screen.getByLabelText("Fiscal técnico 2"), {
+      target: { value: "Bruno Fiscal" },
+    });
+    fireEvent.change(screen.getByLabelText("Fiscal de backup"), {
+      target: { value: "Carla Backup" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        technicalInspectors: ["Ana Fiscal", "Bruno Fiscal"],
+        backupInspector: "Carla Backup",
+      }),
+    );
   });
 
   it("blocks the submit when the global value is invalid", () => {

@@ -6,10 +6,8 @@ import type {
   Cycle,
   CycleCreatePayload,
   CycleStepUpdatePayload,
+  CycleSubstepUpdatePayload,
   CycleUpdatePayload,
-  Employee,
-  EmployeeCreatePayload,
-  EmployeeUpdatePayload,
   RegisterPayload,
   SetupStatus,
   User,
@@ -128,30 +126,6 @@ export function updateContract(
   });
 }
 
-export function createEmployee(
-  contractId: number,
-  payload: EmployeeCreatePayload,
-): Promise<Employee> {
-  return request<Employee>(`/contracts/${contractId}/employees`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-export function updateEmployee(
-  employeeId: number,
-  payload: EmployeeUpdatePayload,
-): Promise<Employee> {
-  return request<Employee>(`/employees/${employeeId}`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
-}
-
-export function deleteEmployee(employeeId: number): Promise<void> {
-  return request<void>(`/employees/${employeeId}`, { method: "DELETE" });
-}
-
 export function createCycle(
   contractId: number,
   payload: CycleCreatePayload,
@@ -175,6 +149,17 @@ export function updateCycleStep(
   payload: CycleStepUpdatePayload,
 ): Promise<Cycle> {
   return request<Cycle>(`/cycles/${cycleId}/steps/${encodeURIComponent(stepKey)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCycleSubstep(
+  cycleId: number,
+  substepKey: string,
+  payload: CycleSubstepUpdatePayload,
+): Promise<Cycle> {
+  return request<Cycle>(`/cycles/${cycleId}/substeps/${encodeURIComponent(substepKey)}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });

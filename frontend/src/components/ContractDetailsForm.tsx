@@ -17,8 +17,8 @@ type FormState = {
   currency: string;
   managerName: string;
   adminInspector: string;
-  technicalInspector: string;
-  contractorName: string;
+  technicalInspectors: string[];
+  backupInspector: string;
   prepostoName: string;
   prepostoEmail: string;
   prepostoPhone: string;
@@ -40,8 +40,9 @@ export function ContractDetailsForm({ detail, onSave }: ContractDetailsFormProps
     currency: detail.currency,
     managerName: detail.managerName,
     adminInspector: detail.adminInspector ?? "",
-    technicalInspector: detail.technicalInspector ?? "",
-    contractorName: detail.contractorName ?? "",
+    technicalInspectors:
+      detail.technicalInspectors.length > 0 ? detail.technicalInspectors : [""],
+    backupInspector: detail.backupInspector ?? "",
     prepostoName: detail.prepostoName ?? "",
     prepostoEmail: detail.prepostoEmail ?? "",
     prepostoPhone: detail.prepostoPhone ?? "",
@@ -56,6 +57,35 @@ export function ContractDetailsForm({ detail, onSave }: ContractDetailsFormProps
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
+    setFeedback(null);
+  }
+
+  function updateInspector(index: number, value: string) {
+    setForm((previous) => ({
+      ...previous,
+      technicalInspectors: previous.technicalInspectors.map((item, position) =>
+        position === index ? value : item,
+      ),
+    }));
+    setFeedback(null);
+  }
+
+  function addInspector() {
+    setForm((previous) => ({
+      ...previous,
+      technicalInspectors: [...previous.technicalInspectors, ""],
+    }));
+    setFeedback(null);
+  }
+
+  function removeInspector(index: number) {
+    setForm((previous) => ({
+      ...previous,
+      technicalInspectors:
+        previous.technicalInspectors.length === 1
+          ? [""]
+          : previous.technicalInspectors.filter((_, position) => position !== index),
+    }));
     setFeedback(null);
   }
 
@@ -98,8 +128,10 @@ export function ContractDetailsForm({ detail, onSave }: ContractDetailsFormProps
         currency: form.currency,
         managerName: form.managerName.trim(),
         adminInspector: toNullable(form.adminInspector),
-        technicalInspector: toNullable(form.technicalInspector),
-        contractorName: toNullable(form.contractorName),
+        technicalInspectors: form.technicalInspectors
+          .map((inspector) => inspector.trim())
+          .filter(Boolean),
+        backupInspector: toNullable(form.backupInspector),
         prepostoName: toNullable(form.prepostoName),
         prepostoEmail: toNullable(form.prepostoEmail),
         prepostoPhone: toNullable(form.prepostoPhone),
@@ -195,32 +227,62 @@ export function ContractDetailsForm({ detail, onSave }: ContractDetailsFormProps
               className={INPUT_CLASSES}
             />
           </Field>
-          <Field id="detailTechnicalInspector" label="Fiscal técnico">
+          <Field id="detailBackupInspector" label="Fiscal de backup">
             <input
-              id="detailTechnicalInspector"
-              value={form.technicalInspector}
-              onChange={(event) => update("technicalInspector", event.target.value)}
+              id="detailBackupInspector"
+              value={form.backupInspector}
+              onChange={(event) => update("backupInspector", event.target.value)}
               maxLength={120}
               className={INPUT_CLASSES}
             />
           </Field>
         </div>
+
+        <div className="mt-4 space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            Fiscais técnicos
+          </p>
+          {form.technicalInspectors.map((inspector, index) => (
+            <div key={index} className="flex items-end gap-2">
+              <div className="flex-1">
+                <Field
+                  id={`detailTechnicalInspector-${index}`}
+                  label={`Fiscal técnico ${index + 1}`}
+                >
+                  <input
+                    id={`detailTechnicalInspector-${index}`}
+                    value={inspector}
+                    onChange={(event) => updateInspector(index, event.target.value)}
+                    maxLength={120}
+                    className={INPUT_CLASSES}
+                  />
+                </Field>
+              </div>
+              <button
+                type="button"
+                onClick={() => removeInspector(index)}
+                aria-label={`Remover fiscal técnico ${index + 1}`}
+                className="rounded-lg px-3 py-3 text-xs font-medium text-neutral-600 hover:bg-neutral-100"
+              >
+                Remover
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={addInspector}
+            className="rounded-xl border border-neutral-300 px-4 py-2 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
+          >
+            Adicionar fiscal técnico
+          </button>
+        </div>
       </section>
 
       <section>
         <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-          Contratada e preposto
+          Preposto
         </h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="detailContractor" label="Contratada">
-            <input
-              id="detailContractor"
-              value={form.contractorName}
-              onChange={(event) => update("contractorName", event.target.value)}
-              maxLength={160}
-              className={INPUT_CLASSES}
-            />
-          </Field>
           <Field id="detailPreposto" label="Preposto">
             <input
               id="detailPreposto"

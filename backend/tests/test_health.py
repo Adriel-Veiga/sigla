@@ -76,7 +76,7 @@ def test_nf_protocol_pending_blocks_payment_and_turns_red():
 
 def test_overdue_cycle_with_open_steps_turns_red():
     level, reasons = evaluate_contract_health(
-        make_cycle(done=5, due_in_days=-2), HEALTHY_TEAM, TODAY
+        make_cycle(done=2, due_in_days=-2), HEALTHY_TEAM, TODAY
     )
 
     assert level is HealthLevel.RED
@@ -92,7 +92,7 @@ def test_due_date_in_the_past_does_not_block_a_finished_cycle():
 
 def test_due_date_near_turns_contract_yellow():
     level, reasons = evaluate_contract_health(
-        make_cycle(done=6, due_in_days=3), HEALTHY_TEAM, TODAY
+        make_cycle(done=3, due_in_days=3), HEALTHY_TEAM, TODAY
     )
 
     assert level is HealthLevel.YELLOW
@@ -169,10 +169,10 @@ def test_reason_messages_agree_with_the_count():
     )
 
     _, single_reasons = evaluate_contract_health(
-        make_cycle(done=6, due_in_days=1), single_team, TODAY
+        make_cycle(done=3, due_in_days=1), single_team, TODAY
     )
     _, plural_reasons = evaluate_contract_health(
-        make_cycle(done=6, due_in_days=2), plural_team, TODAY
+        make_cycle(done=3, due_in_days=2), plural_team, TODAY
     )
 
     messages = {reason.code: reason.message for reason in single_reasons}
@@ -190,7 +190,7 @@ def test_reason_messages_agree_with_the_count():
 def test_ordered_step_statuses_follows_the_catalog_order():
     statuses = ordered_step_statuses(
         {
-            "ANL": "DONE",
+            "POST_MEASUREMENT": "DONE",
             "RO": "IN_PROGRESS",
         }
     )

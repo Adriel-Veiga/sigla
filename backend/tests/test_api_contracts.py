@@ -37,7 +37,8 @@ def test_create_contract_keeps_optional_fields(client):
         "smsRequired": True,
         "expectedHeadcount": 4,
         "adminInspector": "Fiscal Administrativo",
-        "technicalInspector": "Fiscal Técnico",
+        "technicalInspectors": ["Fiscal Técnico A", "Fiscal Técnico B"],
+        "backupInspector": "Fiscal de Backup",
     }
 
     response = client.post("/api/v1/contracts", json=payload)

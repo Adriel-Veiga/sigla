@@ -1,8 +1,8 @@
 # SIGLA · HUB de Gestão de Contratos
 
 Plataforma para o Fiscal de Contrato acompanhar sua carteira: pendências documentais,
-efetivo e a esteira mensal de medição e pagamento (RO → Relatório → Aprovação →
-Medição/SAP → FRS → RM → ANL/NL).
+efetivo e a esteira mensal de medição e pagamento (RO → Relatório → Medição →
+Aprovação de NL e pagamento).
 
 O objetivo é substituir planilhas dispersas por um dashboard onde o fiscal identifica,
 de imediato, quais contratos estão **em dia**, **pendentes** ou **críticos**.
@@ -24,7 +24,7 @@ resultado — não há regra duplicada entre as duas linguagens.
 backend/
   app/
     domain/        regras puras (semáforo, etapas, competência)
-    services/      orquestração de casos de uso (contratos, equipe, ciclos)
+    services/      orquestração de casos de uso (contratos, ciclos)
     api/           rotas FastAPI
     models.py      tabelas SQLAlchemy
     schemas.py     contratos de entrada/saída (Pydantic)
@@ -34,7 +34,7 @@ backend/
 frontend/
   src/
     api/           cliente HTTP e tipos da API
-    components/    dashboard, detalhe do contrato, equipe, medição e formulários
+    components/    dashboard, detalhe do contrato, medição e formulários
     hooks/         carregamento da carteira e do detalhe
     lib/           rotas (hash), formatação de moeda/competência
     test/          fixtures compartilhadas
@@ -89,14 +89,15 @@ começar com a carteira vazia: `make clear-contracts`.
 | `GET` | `/api/v1/auth/me` | Devolve o usuário da sessão atual |
 | `GET` | `/api/v1/contracts?competence=AAAA-MM` | Lista contratos ativos com o semáforo da competência |
 | `POST` | `/api/v1/contracts` | Cadastra contrato e cria o ciclo da competência atual |
-| `GET` | `/api/v1/contracts/{id}?competence=AAAA-MM` | Detalhe do contrato: dados cadastrais, equipe, ciclo e semáforo |
-| `PATCH` | `/api/v1/contracts/{id}` | Atualiza dados cadastrais, preposto, conformidade e status |
+| `GET` | `/api/v1/contracts/{id}?competence=AAAA-MM` | Detalhe do contrato: dados cadastrais, ciclo e semáforo |
+| `PATCH` | `/api/v1/contracts/{id}` | Atualiza dados cadastrais, responsáveis, preposto, conformidade e status |
 | `POST` | `/api/v1/contracts/{id}/employees` | Adiciona colaborador ao contrato |
 | `PATCH` | `/api/v1/employees/{id}` | Atualiza colaborador, checklist documental e status |
 | `DELETE` | `/api/v1/employees/{id}` | Remove colaborador |
 | `POST` | `/api/v1/contracts/{id}/cycles` | Abre ciclo de medição (competência informada ou a próxima) |
 | `PATCH` | `/api/v1/cycles/{id}` | Atualiza prazo e pendências do ciclo (NF, desempenho, SMS) |
-| `PATCH` | `/api/v1/cycles/{id}/steps/{key}` | Marca o status de uma das 7 etapas da esteira |
+| `PATCH` | `/api/v1/cycles/{id}/steps/{key}` | Marca o status de uma das 4 etapas da esteira |
+| `PATCH` | `/api/v1/cycles/{id}/substeps/{key}` | Marca um subitem da medição ou da aprovação como concluído/pendente |
 | `GET` | `/api/v1/health` | Verificação simples de disponibilidade |
 
 Exemplo de cadastro de contrato:

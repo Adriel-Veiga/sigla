@@ -1,13 +1,16 @@
 from datetime import date, datetime
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-from app.domain.cycle_steps import StepKey, StepStatus
+from app.domain.cycle_steps import StepKey, StepStatus, SubstepKey, SubstepStatus
 from app.domain.health import HealthLevel, Severity
 
 # Limite de 900 milhões na moeda do contrato (R$ 900.000.000,00).
 MAX_GLOBAL_VALUE_CENTS = 90_000_000_000
+
+InspectorName = Annotated[str, Field(min_length=1, max_length=120)]
 
 
 class ApiModel(BaseModel):
@@ -55,8 +58,8 @@ class ContractCreate(ApiModel):
     manager_name: str = Field(min_length=1, max_length=120)
     currency: str = Field(default="BRL", pattern=r"^[A-Z]{3}$")
     admin_inspector: str | None = Field(default=None, max_length=120)
-    technical_inspector: str | None = Field(default=None, max_length=120)
-    contractor_name: str | None = Field(default=None, max_length=160)
+    technical_inspectors: list[InspectorName] = Field(default_factory=list)
+    backup_inspector: str | None = Field(default=None, max_length=120)
     preposto_name: str | None = Field(default=None, max_length=120)
     preposto_email: str | None = Field(default=None, max_length=160)
     preposto_phone: str | None = Field(default=None, max_length=40)
@@ -101,8 +104,8 @@ class ContractUpdate(ApiModel):
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     manager_name: str | None = Field(default=None, min_length=1, max_length=120)
     admin_inspector: str | None = Field(default=None, max_length=120)
-    technical_inspector: str | None = Field(default=None, max_length=120)
-    contractor_name: str | None = Field(default=None, max_length=160)
+    technical_inspectors: list[InspectorName] | None = Field(default=None)
+    backup_inspector: str | None = Field(default=None, max_length=120)
     preposto_name: str | None = Field(default=None, max_length=120)
     preposto_email: str | None = Field(default=None, max_length=160)
     preposto_phone: str | None = Field(default=None, max_length=40)
@@ -139,6 +142,14 @@ class EmployeeOut(ApiModel):
     documents_complete: bool
 
 
+class CycleSubstepOut(ApiModel):
+    key: SubstepKey
+    label: str
+    position: int
+    status: SubstepStatus
+    completed_at: datetime | None
+
+
 class CycleStepOut(ApiModel):
     key: StepKey
     label: str
@@ -146,11 +157,16 @@ class CycleStepOut(ApiModel):
     status: StepStatus
     completed_at: datetime | None
     note: str | None
+    substeps: list[CycleSubstepOut] = Field(default_factory=list)
 
 
 class CycleStepUpdate(ApiModel):
     status: StepStatus
     note: str | None = Field(default=None, max_length=300)
+
+
+class CycleSubstepUpdate(ApiModel):
+    status: SubstepStatus
 
 
 class CycleOut(ApiModel):
@@ -187,8 +203,8 @@ class ContractHistoryItemOut(ApiModel):
 
 class ContractDetailOut(ContractOut):
     admin_inspector: str | None
-    technical_inspector: str | None
-    contractor_name: str | None
+    technical_inspectors: list[str]
+    backup_inspector: str | None
     preposto_name: str | None
     preposto_email: str | None
     preposto_phone: str | None

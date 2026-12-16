@@ -1,10 +1,11 @@
 import { useState } from "react";
 
-import { createCycle, updateCycle, updateCycleStep } from "../api/client";
+import { createCycle, updateCycle, updateCycleStep, updateCycleSubstep } from "../api/client";
 import type {
   ContractDetail,
   CycleUpdatePayload,
   StepStatus,
+  SubstepStatus,
 } from "../api/types";
 import { STEP_STATUS_OPTIONS } from "../lib/cycle";
 import { toErrorMessage } from "../lib/errors";
@@ -74,6 +75,22 @@ export function CycleSection({ detail, onChanged }: CycleSectionProps) {
     }
   };
 
+  const handleSubstepChange = async (substepKey: string, status: SubstepStatus) => {
+    if (!cycle) {
+      return;
+    }
+    setPendingStep(substepKey);
+    setError(null);
+    try {
+      await updateCycleSubstep(cycle.id, substepKey, { status });
+      await onChanged();
+    } catch (cause) {
+      setError(toErrorMessage(cause, "Não foi possível atualizar o subitem."));
+    } finally {
+      setPendingStep(null);
+    }
+  };
+
   const progress = detail.stepsTotal > 0 ? (detail.stepsCompleted / detail.stepsTotal) * 100 : 0;
 
   return (
@@ -132,25 +149,14 @@ export function CycleSection({ detail, onChanged }: CycleSectionProps) {
             Ciclo de {formatCompetence(detail.competence)} não iniciado
           </p>
           <p className="mt-1 text-sm text-neutral-600">
-            Abra o ciclo para acompanhar as etapas de RO, relatório, aprovação, medição, FRS, RM e
-            NL.
+            Abra o ciclo para acompanhar as etapas de RO, relatório, medição e aprovação de NL e
+            pagamento.
           </p>
         </div>
       ) : (
         <>
           <div className="grid gap-5 rounded-2xl bg-surface p-5 sm:grid-cols-2">
             <div className="flex flex-col gap-3">
-              <label className="flex items-center gap-2 text-sm text-neutral-700">
-                <input
-                  type="checkbox"
-                  checked={cycle.nfProtocolPending}
-                  onChange={(event) =>
-                    void handleCycleUpdate({ nfProtocolPending: event.target.checked })
-                  }
-                  className="h-4 w-4 accent-brand"
-                />
-                Protocolo de NF com pendência
-              </label>
               <label className="flex items-center gap-2 text-sm text-neutral-700">
                 <input
                   type="checkbox"
@@ -207,39 +213,77 @@ export function CycleSection({ detail, onChanged }: CycleSectionProps) {
 
           <ol className="space-y-2">
             {cycle.steps.map((step) => (
-              <li
-                key={step.key}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-semibold text-neutral-600">
-                    {step.position + 1}
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium">{step.label}</p>
-                    <p className="text-xs text-neutral-500">
-                      {step.completedAt
-                        ? `Concluída em ${formatDate(step.completedAt)}`
-                        : "Ainda não concluída"}
-                    </p>
+              <li key={step.key} className="space-y-3 rounded-xl bg-surface px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-semibold text-neutral-600">
+                      {step.position + 1}
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium">{step.label}</p>
+                      <p className="text-xs text-neutral-500">
+                        {step.completedAt
+                          ? `Concluída em ${formatDate(step.completedAt)}`
+                          : "Ainda não concluída"}
+                      </p>
+                    </div>
                   </div>
+
+                  <select
+                    aria-label={`Status da etapa ${step.label}`}
+                    value={step.status}
+                    disabled={pendingStep === step.key}
+                    onChange={(event) =>
+                      void handleStepChange(step.key, event.target.value as StepStatus)
+                    }
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs"
+                  >
+                    {STEP_STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <select
-                  aria-label={`Status da etapa ${step.label}`}
-                  value={step.status}
-                  disabled={pendingStep === step.key}
-                  onChange={(event) =>
-                    void handleStepChange(step.key, event.target.value as StepStatus)
-                  }
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs"
-                >
-                  {STEP_STATUS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                {step.substeps.length > 0 && (
+                  <div className="ml-10 flex flex-wrap gap-x-6 gap-y-2">
+                    {step.substeps.map((substep) => (
+                      <label
+                        key={substep.key}
+                        className="flex items-center gap-2 text-xs text-neutral-700"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={substep.status === "DONE"}
+                          disabled={pendingStep === substep.key}
+                          onChange={(event) =>
+                            void handleSubstepChange(
+                              substep.key,
+                              event.target.checked ? "DONE" : "PENDING",
+                            )
+                          }
+                          className="h-4 w-4 accent-brand"
+                        />
+                        {substep.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {step.key === "POST_MEASUREMENT" && (
+                  <label className="ml-10 flex items-center gap-2 text-xs text-neutral-700">
+                    <input
+                      type="checkbox"
+                      checked={cycle.nfProtocolPending}
+                      onChange={(event) =>
+                        void handleCycleUpdate({ nfProtocolPending: event.target.checked })
+                      }
+                      className="h-4 w-4 accent-brand"
+                    />
+                    Protocolo de NF com pendência
+                  </label>
+                )}
               </li>
             ))}
           </ol>

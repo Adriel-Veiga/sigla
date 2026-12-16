@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     Date,
@@ -60,8 +61,8 @@ class Contract(Base):
     currency: Mapped[str] = mapped_column(String(3), default="BRL")
     manager_name: Mapped[str] = mapped_column(String(120))
     admin_inspector: Mapped[str | None] = mapped_column(String(120))
-    technical_inspector: Mapped[str | None] = mapped_column(String(120))
-    contractor_name: Mapped[str | None] = mapped_column(String(160))
+    technical_inspectors: Mapped[list[str]] = mapped_column(JSON, default=list)
+    backup_inspector: Mapped[str | None] = mapped_column(String(120))
     preposto_name: Mapped[str | None] = mapped_column(String(120))
     preposto_email: Mapped[str | None] = mapped_column(String(160))
     preposto_phone: Mapped[str | None] = mapped_column(String(40))
@@ -119,6 +120,9 @@ class Cycle(Base):
     steps: Mapped[list[CycleStep]] = relationship(
         back_populates="cycle", cascade="all, delete-orphan", order_by="CycleStep.position"
     )
+    substeps: Mapped[list[CycleSubstep]] = relationship(
+        back_populates="cycle", cascade="all, delete-orphan", order_by="CycleSubstep.position"
+    )
 
 
 class CycleStep(Base):
@@ -136,3 +140,22 @@ class CycleStep(Base):
     note: Mapped[str | None] = mapped_column(String(300))
 
     cycle: Mapped[Cycle] = relationship(back_populates="steps")
+
+
+class CycleSubstep(Base):
+    __tablename__ = "cycle_substeps"
+    __table_args__ = (
+        UniqueConstraint("cycle_id", "key", name="uq_cycle_substeps_cycle_key"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cycle_id: Mapped[int] = mapped_column(
+        ForeignKey("cycles.id", ondelete="CASCADE"), index=True
+    )
+    step_key: Mapped[str] = mapped_column(String(20))
+    key: Mapped[str] = mapped_column(String(30))
+    position: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="PENDING")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    cycle: Mapped[Cycle] = relationship(back_populates="substeps")

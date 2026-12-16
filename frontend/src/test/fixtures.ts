@@ -1,16 +1,38 @@
-import type { ContractDetail, ContractHistoryItem, Cycle, CycleStep, Employee } from "../api/types";
+import type {
+  ContractDetail,
+  ContractHistoryItem,
+  Cycle,
+  CycleStep,
+  CycleSubstep,
+  Employee,
+} from "../api/types";
 
-const STEP_LABELS = [
-  "Cálculo & RO",
-  "Relatório consolidado",
-  "Aprovação gerencial",
-  "Medição & SAP",
-  "Criação da FRS",
-  "Criação do RM",
-  "Emissão do NL",
-];
+const STEP_LABELS = ["RO", "Relatório consolidado", "Medição", "Aprovação de NL e pagamento"];
 
-const STEP_KEYS = ["RO", "REPORT", "APPROVAL", "MEASUREMENT", "FRS", "RM", "ANL"];
+const STEP_KEYS = ["RO", "REPORT", "MEASUREMENT", "POST_MEASUREMENT"];
+
+const SUBSTEPS: Record<string, Array<{ key: string; label: string }>> = {
+  MEASUREMENT: [
+    { key: "PEDIDO", label: "Pedido" },
+    { key: "FRS", label: "FRS" },
+    { key: "RM", label: "RM" },
+    { key: "NL", label: "NL" },
+  ],
+  POST_MEASUREMENT: [
+    { key: "NL_APPROVAL", label: "Aprovação de NL pelo gerente" },
+    { key: "PAYMENT_RELEASE", label: "Liberação de pagamento para os funcionários" },
+    { key: "SUPPLIER_DOCUMENTS", label: "Envio de documento para os fornecedores" },
+  ],
+};
+
+function buildSubsteps(stepKey: string): CycleSubstep[] {
+  return (SUBSTEPS[stepKey] ?? []).map((substep, position) => ({
+    ...substep,
+    position,
+    status: "PENDING" as const,
+    completedAt: null,
+  }));
+}
 
 export function buildSteps(): CycleStep[] {
   return STEP_KEYS.map((key, position) => ({
@@ -20,6 +42,7 @@ export function buildSteps(): CycleStep[] {
     status: "PENDING" as const,
     completedAt: null,
     note: null,
+    substeps: buildSubsteps(key),
   }));
 }
 
@@ -56,8 +79,8 @@ export function buildHistoryItem(
   return {
     competence: "2026-11",
     dueDate: "2026-12-10",
-    stepsCompleted: 7,
-    stepsTotal: 7,
+    stepsCompleted: 4,
+    stepsTotal: 4,
     nfProtocolPending: false,
     performanceFormDone: true,
     smsComplianceOk: null,
@@ -81,12 +104,12 @@ export function buildContractDetail(overrides: Partial<ContractDetail> = {}): Co
     isActive: true,
     competence: "2026-12",
     stepsCompleted: 0,
-    stepsTotal: 7,
+    stepsTotal: 4,
     health: { level: "YELLOW", reasons: [] },
     createdAt: "2026-12-01T12:00:00Z",
     adminInspector: null,
-    technicalInspector: null,
-    contractorName: null,
+    technicalInspectors: [],
+    backupInspector: null,
     prepostoName: null,
     prepostoEmail: null,
     prepostoPhone: null,

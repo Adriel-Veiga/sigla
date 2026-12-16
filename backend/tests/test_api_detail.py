@@ -33,7 +33,15 @@ def test_detail_returns_cadastral_data_cycle_and_employees(client):
     assert body["cycle"]["id"] > 0
     assert len(body["cycle"]["steps"]) == len(STEP_ORDER)
     assert [step["key"] for step in body["cycle"]["steps"]] == [key.value for key in STEP_ORDER]
-    assert body["cycle"]["steps"][0]["label"] == "Cálculo & RO"
+    assert body["cycle"]["steps"][0]["label"] == "RO"
+    measurement = next(step for step in body["cycle"]["steps"] if step["key"] == "MEASUREMENT")
+    assert [substep["key"] for substep in measurement["substeps"]] == [
+        "PEDIDO",
+        "FRS",
+        "RM",
+        "NL",
+    ]
+    assert all(substep["status"] == "PENDING" for substep in measurement["substeps"])
     assert body["employees"] == []
 
 
@@ -63,7 +71,8 @@ def test_update_contract_persists_fields_and_allows_clearing(client):
     response = client.patch(
         f"/api/v1/contracts/{contract['id']}",
         json={
-            "contractorName": "Contratada Exemplo",
+            "technicalInspectors": ["Fiscal Técnico A", "Fiscal Técnico B"],
+            "backupInspector": "Fiscal de Backup",
             "prepostoName": "João Preposto",
             "adminInspector": "Fiscal Administrativo",
             "smsRequired": True,
@@ -73,11 +82,13 @@ def test_update_contract_persists_fields_and_allows_clearing(client):
 
     assert response.status_code == 200
     body = response.json()
-    assert body["contractorName"] == "Contratada Exemplo"
+    assert body["technicalInspectors"] == ["Fiscal Técnico A", "Fiscal Técnico B"]
+    assert body["backupInspector"] == "Fiscal de Backup"
     assert body["prepostoName"] == "João Preposto"
     assert body["adminInspector"] == "Fiscal Administrativo"
     assert body["smsRequired"] is True
     assert body["expectedHeadcount"] == 8
+    assert "contractorName" not in body
 
     cleared = client.patch(
         f"/api/v1/contracts/{contract['id']}", json={"prepostoName": None}
@@ -85,7 +96,7 @@ def test_update_contract_persists_fields_and_allows_clearing(client):
 
     assert cleared.status_code == 200
     assert cleared.json()["prepostoName"] is None
-    assert cleared.json()["contractorName"] == "Contratada Exemplo"
+    assert cleared.json()["backupInspector"] == "Fiscal de Backup"
 
 
 def test_update_contract_rejects_duplicated_sap(client):
@@ -235,6 +246,72 @@ def test_cycle_step_rejects_invalid_key(client):
     response = client.patch(
         f"/api/v1/cycles/{detail['cycle']['id']}/steps/INVALIDO",
         json={"status": "DONE"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_cycle_substeps_can_be_completed_and_reopened(client):
+    contract = create_contract(client)
+    detail = client.get(f"/api/v1/contracts/{contract['id']}").json()
+    cycle_id = detail["cycle"]["id"]
+
+    completed = client.patch(
+        f"/api/v1/cycles/{cycle_id}/substeps/FRS", json={"status": "DONE"}
+    )
+
+    assert completed.status_code == 200
+    step = next(item for item in completed.json()["steps"] if item["key"] == "MEASUREMENT")
+    substep = next(item for item in step["substeps"] if item["key"] == "FRS")
+    assert substep["status"] == "DONE"
+    assert substep["completedAt"] is not None
+
+    reopened = client.patch(
+        f"/api/v1/cycles/{cycle_id}/substeps/FRS", json={"status": "PENDING"}
+    )
+
+    assert reopened.status_code == 200
+    step = next(item for item in reopened.json()["steps"] if item["key"] == "MEASUREMENT")
+    substep = next(item for item in step["substeps"] if item["key"] == "FRS")
+    assert substep["status"] == "PENDING"
+    assert substep["completedAt"] is None
+
+
+def test_cycle_substeps_only_accept_done_or_pending(client):
+    contract = create_contract(client)
+    detail = client.get(f"/api/v1/contracts/{contract['id']}").json()
+
+    response = client.patch(
+        f"/api/v1/cycles/{detail['cycle']['id']}/substeps/FRS",
+        json={"status": "IN_PROGRESS"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_post_measurement_step_has_the_payment_actions(client):
+    contract = create_contract(client)
+    detail = client.get(f"/api/v1/contracts/{contract['id']}").json()
+
+    step = next(item for item in detail["cycle"]["steps"] if item["key"] == "POST_MEASUREMENT")
+
+    assert step["label"] == "Aprovação de NL e pagamento"
+    assert [substep["key"] for substep in step["substeps"]] == [
+        "NL_APPROVAL",
+        "PAYMENT_RELEASE",
+        "SUPPLIER_DOCUMENTS",
+    ]
+    assert "APPROVAL" not in [item["key"] for item in detail["cycle"]["steps"]]
+
+
+def test_technical_inspectors_reject_blank_names(client):
+    response = client.post(
+        "/api/v1/contracts",
+        json={
+            **PAYLOAD,
+            "sapNumber": "SAP-INSPECTOR",
+            "technicalInspectors": ["  "],
+        },
     )
 
     assert response.status_code == 422
