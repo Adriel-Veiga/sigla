@@ -3,14 +3,45 @@ from datetime import UTC, date, datetime
 from sqlalchemy.orm import Session
 
 from app.domain.competence import current_competence, default_due_date, next_competence
-from app.domain.cycle_steps import STEP_LABELS, STEP_ORDER, StepKey, StepStatus
-from app.models import Contract, Cycle, CycleStep
-from app.schemas import CycleCreate, CycleOut, CycleStepOut, CycleStepUpdate, CycleUpdate
+from app.domain.cycle_steps import (
+    STEP_LABELS,
+    STEP_ORDER,
+    SUBSTEP_LABELS,
+    SUBSTEP_ORDER,
+    StepKey,
+    StepStatus,
+    SubstepKey,
+    SubstepStatus,
+)
+from app.models import Contract, Cycle, CycleStep, CycleSubstep
+from app.schemas import (
+    CycleCreate,
+    CycleOut,
+    CycleStepOut,
+    CycleStepUpdate,
+    CycleSubstepOut,
+    CycleSubstepUpdate,
+    CycleUpdate,
+)
 from app.services.errors import (
     ContractNotFoundError,
     CycleAlreadyExistsError,
     CycleStepNotFoundError,
+    CycleSubstepNotFoundError,
 )
+
+
+def _build_substeps() -> list[CycleSubstep]:
+    return [
+        CycleSubstep(
+            step_key=step_key.value,
+            key=substep_key.value,
+            position=position,
+            status=SubstepStatus.PENDING.value,
+        )
+        for step_key in STEP_ORDER
+        for position, substep_key in enumerate(SUBSTEP_ORDER.get(step_key, ()))
+    ]
 
 
 def create_cycle(session: Session, contract: Contract, competence: str) -> Cycle:
@@ -23,6 +54,7 @@ def create_cycle(session: Session, contract: Contract, competence: str) -> Cycle
         CycleStep(key=key.value, position=position, status=StepStatus.PENDING.value)
         for position, key in enumerate(STEP_ORDER)
     ]
+    cycle.substeps = _build_substeps()
     session.add(cycle)
     return cycle
 
@@ -99,7 +131,36 @@ def update_cycle_step(
     return cycle
 
 
+def update_cycle_substep(
+    session: Session,
+    cycle_id: int,
+    substep_key: SubstepKey,
+    payload: CycleSubstepUpdate,
+) -> Cycle | None:
+    cycle = session.get(Cycle, cycle_id)
+    if cycle is None:
+        return None
+
+    substep = next((item for item in cycle.substeps if item.key == substep_key.value), None)
+    if substep is None:
+        raise CycleSubstepNotFoundError(substep_key.value)
+
+    substep.status = payload.status.value
+    if payload.status is SubstepStatus.DONE:
+        substep.completed_at = substep.completed_at or datetime.now(UTC)
+    else:
+        substep.completed_at = None
+
+    session.commit()
+    session.refresh(cycle)
+    return cycle
+
+
 def to_cycle_out(cycle: Cycle) -> CycleOut:
+    substeps_by_step: dict[str, list[CycleSubstep]] = {}
+    for substep in sorted(cycle.substeps, key=lambda item: item.position):
+        substeps_by_step.setdefault(substep.step_key, []).append(substep)
+
     return CycleOut(
         id=cycle.id,
         competence=cycle.competence,
@@ -115,6 +176,16 @@ def to_cycle_out(cycle: Cycle) -> CycleOut:
                 status=step.status,
                 completed_at=step.completed_at,
                 note=step.note,
+                substeps=[
+                    CycleSubstepOut(
+                        key=substep.key,
+                        label=SUBSTEP_LABELS[SubstepKey(substep.key)],
+                        position=substep.position,
+                        status=substep.status,
+                        completed_at=substep.completed_at,
+                    )
+                    for substep in substeps_by_step.get(step.key, [])
+                ],
             )
             for step in cycle.steps
         ],

@@ -63,8 +63,8 @@ export interface ContractUpdatePayload {
   currency?: string;
   managerName?: string;
   adminInspector?: string | null;
-  technicalInspector?: string | null;
-  contractorName?: string | null;
+  technicalInspectors?: string[];
+  backupInspector?: string | null;
   prepostoName?: string | null;
   prepostoEmail?: string | null;
   prepostoPhone?: string | null;
@@ -84,24 +84,17 @@ export interface Employee {
   documentsComplete: boolean;
 }
 
-export interface EmployeeCreatePayload {
-  name: string;
-  role?: string | null;
-  integrationDone?: boolean;
-  asoDone?: boolean;
-  badgeIssued?: boolean;
-}
-
-export interface EmployeeUpdatePayload {
-  name?: string;
-  role?: string | null;
-  integrationDone?: boolean;
-  asoDone?: boolean;
-  badgeIssued?: boolean;
-  isActive?: boolean;
-}
-
 export type StepStatus = "PENDING" | "IN_PROGRESS" | "DONE";
+
+export type SubstepStatus = "PENDING" | "DONE";
+
+export interface CycleSubstep {
+  key: string;
+  label: string;
+  position: number;
+  status: SubstepStatus;
+  completedAt: string | null;
+}
 
 export interface CycleStep {
   key: string;
@@ -110,6 +103,7 @@ export interface CycleStep {
   status: StepStatus;
   completedAt: string | null;
   note: string | null;
+  substeps: CycleSubstep[];
 }
 
 export interface Cycle {
@@ -138,6 +132,10 @@ export interface CycleStepUpdatePayload {
   note?: string | null;
 }
 
+export interface CycleSubstepUpdatePayload {
+  status: SubstepStatus;
+}
+
 export interface ContractHistoryItem {
   competence: string;
   dueDate: string;
@@ -151,8 +149,8 @@ export interface ContractHistoryItem {
 
 export interface ContractDetail extends Contract {
   adminInspector: string | null;
-  technicalInspector: string | null;
-  contractorName: string | null;
+  technicalInspectors: string[];
+  backupInspector: string | null;
   prepostoName: string | null;
   prepostoEmail: string | null;
   prepostoPhone: string | null;

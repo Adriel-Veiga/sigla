@@ -12,7 +12,7 @@ describe("HistorySection", () => {
     expect(screen.getByText("2 competência(s) no contrato · 1 com a esteira concluída")).toBeTruthy();
     expect(screen.getByText("dez/2026")).toBeTruthy();
     expect(screen.getByText("nov/2026")).toBeTruthy();
-    expect(screen.getByText(/7\/7 etapas/)).toBeTruthy();
+    expect(screen.getByText(/4\/4 etapas/)).toBeTruthy();
   });
 
   it("marks the selected competence as the current one", () => {

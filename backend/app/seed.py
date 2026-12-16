@@ -41,7 +41,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Ana Paula Ribeiro",
         expected_headcount=12,
         allocated_headcount=12,
-        done_steps=7,
+        done_steps=4,
     ),
     ContractFixture(
         sap_number="4500123987",
@@ -50,7 +50,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Carlos Eduardo Lima",
         expected_headcount=24,
         allocated_headcount=20,
-        done_steps=5,
+        done_steps=3,
         sms_required=True,
         sms_compliance_ok=True,
         pending_documents=2,
@@ -62,7 +62,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Mariana Costa",
         expected_headcount=8,
         allocated_headcount=8,
-        done_steps=6,
+        done_steps=4,
         performance_form_done=False,
     ),
     ContractFixture(
@@ -72,7 +72,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Rafael Menezes",
         expected_headcount=6,
         allocated_headcount=5,
-        done_steps=4,
+        done_steps=2,
         nf_protocol_pending=True,
         pending_documents=1,
     ),
@@ -83,7 +83,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Juliana Prado",
         expected_headcount=3,
         allocated_headcount=3,
-        done_steps=7,
+        done_steps=4,
         due_in_days=-2,
     ),
     ContractFixture(
@@ -93,7 +93,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Fernando Alves",
         expected_headcount=15,
         allocated_headcount=12,
-        done_steps=3,
+        done_steps=2,
         due_in_days=-3,
         pending_documents=3,
     ),
@@ -104,7 +104,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Patrícia Nunes",
         expected_headcount=5,
         allocated_headcount=5,
-        done_steps=7,
+        done_steps=4,
         sms_required=True,
         sms_compliance_ok=None,
     ),
@@ -115,7 +115,7 @@ FIXTURES: tuple[ContractFixture, ...] = (
         manager_name="Bruno Tavares",
         expected_headcount=30,
         allocated_headcount=28,
-        done_steps=6,
+        done_steps=3,
     ),
 )
 
@@ -136,6 +136,10 @@ def apply_fixture(
         if position < fixture.done_steps:
             step.status = "DONE"
             step.completed_at = datetime.now(UTC)
+            for substep in cycle.substeps:
+                if substep.step_key == step.key:
+                    substep.status = "DONE"
+                    substep.completed_at = datetime.now(UTC)
         elif position == fixture.done_steps:
             step.status = "IN_PROGRESS"
 
@@ -171,6 +175,9 @@ def add_history(session: Session, contract: Contract, today: date) -> None:
         for step in cycle.steps:
             step.status = "DONE"
             step.completed_at = datetime.now(UTC)
+        for substep in cycle.substeps:
+            substep.status = "DONE"
+            substep.completed_at = datetime.now(UTC)
 
 
 def run(session: Session, today: date | None = None) -> int:

@@ -8,11 +8,9 @@ import { CycleSection } from "./CycleSection";
 import { HealthPanel } from "./HealthPanel";
 import { HistorySection } from "./HistorySection";
 import { StatusPill } from "./StatusPill";
-import { TeamSection } from "./TeamSection";
 
 const TAB_LABELS: Record<ContractTab, string> = {
   dados: "Dados cadastrais",
-  equipe: "Equipe",
   medicao: "Medição",
   historico: "Histórico",
 };
@@ -117,7 +115,6 @@ export function ContractDetailPage({ contractId, competence, tab }: ContractDeta
       {tab === "dados" && (
         <ContractDetailsForm key={detail.id} detail={detail} onSave={handleSave} />
       )}
-      {tab === "equipe" && <TeamSection detail={detail} onChanged={reload} />}
       {tab === "medicao" && <CycleSection detail={detail} onChanged={reload} />}
       {tab === "historico" && <HistorySection detail={detail} />}
     </div>

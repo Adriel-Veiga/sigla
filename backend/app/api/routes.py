@@ -7,7 +7,7 @@ from app.api.deps import get_current_user
 from app.config import get_settings
 from app.db import get_session
 from app.domain.competence import current_competence, is_valid_competence
-from app.domain.cycle_steps import StepKey
+from app.domain.cycle_steps import StepKey, SubstepKey
 from app.models import User
 from app.schemas import (
     ContractCreate,
@@ -17,6 +17,7 @@ from app.schemas import (
     CycleCreate,
     CycleOut,
     CycleStepUpdate,
+    CycleSubstepUpdate,
     CycleUpdate,
     EmployeeCreate,
     EmployeeOut,
@@ -49,6 +50,7 @@ from app.services.cycles import (
     to_cycle_out,
     update_cycle,
     update_cycle_step,
+    update_cycle_substep,
 )
 from app.services.employees import (
     create_employee,
@@ -60,6 +62,7 @@ from app.services.errors import (
     ContractNotFoundError,
     CycleAlreadyExistsError,
     CycleStepNotFoundError,
+    CycleSubstepNotFoundError,
     DuplicateSapNumberError,
 )
 
@@ -330,6 +333,26 @@ def update_cycle_step_route(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Etapa {exc.key} não encontrada.",
+        ) from exc
+
+    if cycle is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=CYCLE_NOT_FOUND)
+    return to_cycle_out(cycle)
+
+
+@router.patch("/cycles/{cycle_id}/substeps/{substep_key}", response_model=CycleOut)
+def update_cycle_substep_route(
+    cycle_id: int,
+    substep_key: SubstepKey,
+    payload: CycleSubstepUpdate,
+    session: Session = Depends(get_session),
+) -> CycleOut:
+    try:
+        cycle = update_cycle_substep(session, cycle_id, substep_key, payload)
+    except CycleSubstepNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Subitem {exc.key} não encontrado.",
         ) from exc
 
     if cycle is None:

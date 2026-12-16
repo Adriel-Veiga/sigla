@@ -51,8 +51,8 @@ describe("contractPath", () => {
   });
 
   it("includes competence and non-default tab", () => {
-    expect(contractPath(42, { competence: "2026-11", tab: "equipe" })).toBe(
-      "#/contracts/42?competence=2026-11&tab=equipe",
+    expect(contractPath(42, { competence: "2026-11", tab: "medicao" })).toBe(
+      "#/contracts/42?competence=2026-11&tab=medicao",
     );
   });
 

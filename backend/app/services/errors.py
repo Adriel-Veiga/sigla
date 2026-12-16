@@ -16,3 +16,9 @@ class CycleStepNotFoundError(Exception):
     def __init__(self, key: str) -> None:
         super().__init__(f"Etapa {key} não encontrada no ciclo.")
         self.key = key
+
+
+class CycleSubstepNotFoundError(Exception):
+    def __init__(self, key: str) -> None:
+        super().__init__(f"Subitem {key} não encontrado no ciclo.")
+        self.key = key

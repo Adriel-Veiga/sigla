@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createCycle, updateCycleStep } from "../api/client";
+import { createCycle, updateCycleStep, updateCycleSubstep } from "../api/client";
 import { buildContractDetail, buildCycle } from "../test/fixtures";
 import { CycleSection } from "./CycleSection";
 
@@ -9,6 +9,7 @@ vi.mock("../api/client", () => ({
   createCycle: vi.fn(),
   updateCycle: vi.fn(),
   updateCycleStep: vi.fn(),
+  updateCycleSubstep: vi.fn(),
 }));
 
 const onChanged = vi.fn().mockResolvedValue(undefined);
@@ -18,23 +19,38 @@ beforeEach(() => {
 });
 
 describe("CycleSection", () => {
-  it("lists the seven tracking steps", () => {
+  it("lists the four tracking steps and their substeps", () => {
     render(<CycleSection detail={buildContractDetail()} onChanged={onChanged} />);
 
-    expect(screen.getAllByLabelText(/Status da etapa/)).toHaveLength(7);
-    expect(screen.getByText("Emissão do NL")).toBeTruthy();
+    expect(screen.getAllByLabelText(/Status da etapa/)).toHaveLength(4);
+    expect(screen.getByText("Aprovação de NL e pagamento")).toBeTruthy();
+    expect(screen.getByLabelText("Pedido")).toBeTruthy();
+    expect(screen.getByLabelText("FRS")).toBeTruthy();
+    expect(screen.getByLabelText("Aprovação de NL pelo gerente")).toBeTruthy();
   });
 
   it("sends the new status of a step and reloads the contract", async () => {
     vi.mocked(updateCycleStep).mockResolvedValue(buildCycle());
     render(<CycleSection detail={buildContractDetail()} onChanged={onChanged} />);
 
-    fireEvent.change(screen.getByLabelText("Status da etapa Cálculo & RO"), {
+    fireEvent.change(screen.getByLabelText("Status da etapa RO"), {
       target: { value: "DONE" },
     });
 
     await waitFor(() =>
       expect(updateCycleStep).toHaveBeenCalledWith(10, "RO", { status: "DONE" }),
+    );
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("toggles a measurement substep between pending and done", async () => {
+    vi.mocked(updateCycleSubstep).mockResolvedValue(buildCycle());
+    render(<CycleSection detail={buildContractDetail()} onChanged={onChanged} />);
+
+    fireEvent.click(screen.getByLabelText("FRS"));
+
+    await waitFor(() =>
+      expect(updateCycleSubstep).toHaveBeenCalledWith(10, "FRS", { status: "DONE" }),
     );
     expect(onChanged).toHaveBeenCalled();
   });
