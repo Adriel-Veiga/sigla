@@ -11,7 +11,7 @@ de imediato, quais contratos estão **em dia**, **pendentes** ou **críticos**.
 
 | Camada | Tecnologia | Papel |
 | --- | --- | --- |
-| Backend | Python 3.12+ · FastAPI · SQLAlchemy 2 · Alembic · SQLite | Regras de negócio, persistência e API REST |
+| Backend | Python 3.12+ · FastAPI · SQLAlchemy 2 · Alembic · SQLite (dev) / PostgreSQL (produção) | Regras de negócio, persistência e API REST |
 | Frontend | TypeScript · React 19 · Vite · Tailwind CSS 4 | Dashboard, detalhe do contrato e cadastro |
 
 O semáforo de cada contrato é **calculado no backend** (`backend/app/domain/health.py`)
@@ -38,8 +38,9 @@ frontend/
     hooks/         carregamento da carteira e do detalhe
     lib/           rotas (hash), formatação de moeda/competência
     test/          fixtures compartilhadas
-deploy/            publicação em VPS (Nginx, systemd e backup)
+deploy/            publicação (VPS com Nginx/systemd ou Render + Supabase)
 docs/              especificação do produto
+render.yaml        Blueprint do Render para o plano grátis
 ```
 
 ## Como rodar
@@ -155,10 +156,13 @@ semáforo da competência atual.
 
 ## Publicação
 
-O guia para colocar o SIGLA num servidor com domínio e HTTPS está em
-[`deploy/README.md`](deploy/README.md). Para uma única pessoa, o deploy usa SQLite no
-próprio servidor: sem Docker e sem dependência nova. PostgreSQL entra quando houver
-mais de um usuário ou ambiente.
+Há dois caminhos documentados:
+
+- **VPS + SQLite**: [`deploy/README.md`](deploy/README.md). Para uma única pessoa, usa
+  SQLite no próprio servidor, com Nginx e systemd; sem Docker e sem dependência nova.
+- **Render + Supabase (grátis)**: [`deploy/render.md`](deploy/render.md). O frontend e
+  a API rodam no Render e o banco fica no Postgres do Supabase, com o driver `pg8000`.
+  O plano grátis do Render dorme após 15 minutos e o Supabase pausa após 7 dias sem uso.
 
 ## Próximos passos
 
