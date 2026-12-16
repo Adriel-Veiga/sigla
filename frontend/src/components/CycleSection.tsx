@@ -281,7 +281,7 @@ export function CycleSection({ detail, onChanged }: CycleSectionProps) {
                       }
                       className="h-4 w-4 accent-brand"
                     />
-                    Protocolo de NF com pendência
+                    Protocolo de NF
                   </label>
                 )}
               </li>

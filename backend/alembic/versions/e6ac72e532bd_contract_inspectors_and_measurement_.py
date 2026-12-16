@@ -38,7 +38,7 @@ OLD_STEP_POSITIONS = {
 
 SUBSTEPS = {
     "MEASUREMENT": ("PEDIDO", "FRS", "RM", "NL"),
-    "POST_MEASUREMENT": ("NL_APPROVAL", "PAYMENT_RELEASE", "SUPPLIER_DOCUMENTS"),
+    "POST_MEASUREMENT": ("NL_APPROVAL", "SUPPLIER_DOCUMENTS"),
 }
 
 # A medição antiga (Medição & SAP) corresponde ao Pedido; FRS/RM/NL já existiam

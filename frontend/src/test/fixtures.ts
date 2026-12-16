@@ -20,7 +20,6 @@ const SUBSTEPS: Record<string, Array<{ key: string; label: string }>> = {
   ],
   POST_MEASUREMENT: [
     { key: "NL_APPROVAL", label: "Aprovação de NL pelo gerente" },
-    { key: "PAYMENT_RELEASE", label: "Liberação de pagamento para os funcionários" },
     { key: "SUPPLIER_DOCUMENTS", label: "Envio de documento para os fornecedores" },
   ],
 };

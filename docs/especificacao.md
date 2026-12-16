@@ -49,7 +49,7 @@ Como todo mês ocorre a medição para pagamento do fornecedor, o sistema funcio
 1. **RO:** Registro dos serviços realizados no mês.
 2. **Relatório Consolidado:** Geração do documento compilando os serviços do RO.
 3. **Medição:** Acompanhamento dos subitens obrigatórios **Pedido**, **FRS**, **RM** e **NL**.
-4. **Aprovação de NL e pagamento:** Aprovação de NL pelo gerente, liberação de pagamento para os funcionários, envio de documento para os fornecedores e protocolo de NF com pendência.
+4. **Aprovação de NL e pagamento:** Aprovação de NL pelo gerente, envio de documento para os fornecedores e protocolo de NF.
 
 ---
 

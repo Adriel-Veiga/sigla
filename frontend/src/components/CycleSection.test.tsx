@@ -82,7 +82,7 @@ describe("CycleSection", () => {
       />,
     );
 
-    const nfCheckbox = screen.getByLabelText("Protocolo de NF com pendência") as HTMLInputElement;
+    const nfCheckbox = screen.getByLabelText("Protocolo de NF") as HTMLInputElement;
     const formCheckbox = screen.getByLabelText(
       "Formulário de desempenho preenchido",
     ) as HTMLInputElement;
