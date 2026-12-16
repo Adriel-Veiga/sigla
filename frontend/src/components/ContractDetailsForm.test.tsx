@@ -38,6 +38,34 @@ describe("ContractDetailsForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("blocks values above the maximum", () => {
+    const onSave = vi.fn();
+    render(<ContractDetailsForm detail={buildContractDetail()} onSave={onSave} />);
+
+    fireEvent.change(screen.getByLabelText("Valor global"), {
+      target: { value: "900.000.000,01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(screen.getByText(/O valor máximo é R\$\s900\.000\.000,00\./)).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("accepts exactly the maximum global value", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<ContractDetailsForm detail={buildContractDetail()} onSave={onSave} />);
+
+    fireEvent.change(screen.getByLabelText("Valor global"), {
+      target: { value: "900.000.000,00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ globalValueCents: 90_000_000_000 }),
+    );
+  });
+
   it("shows the error returned by the save callback", async () => {
     const onSave = vi.fn().mockRejectedValue(new Error("Já existe um contrato com este número SAP."));
     render(<ContractDetailsForm detail={buildContractDetail()} onSave={onSave} />);

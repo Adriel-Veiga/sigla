@@ -19,6 +19,7 @@ def test_create_contract_returns_health_and_seeds_the_cycle(client, session):
     assert body["id"] > 0
     assert body["sapNumber"] == VALID_PAYLOAD["sapNumber"]
     assert body["globalValueCents"] == 12_500_000
+    assert body["currency"] == "BRL"
     assert body["stepsTotal"] == len(STEP_ORDER)
     assert body["stepsCompleted"] == 0
     assert body["health"]["level"] == "YELLOW"
@@ -96,3 +97,42 @@ def test_create_contract_validates_required_fields(client):
     )
 
     assert response.status_code == 422
+
+
+def test_create_contract_accepts_value_at_the_limit(client):
+    payload = {
+        **VALID_PAYLOAD,
+        "sapNumber": "SAP-LIMITE",
+        "globalValueCents": 90_000_000_000,
+    }
+
+    response = client.post("/api/v1/contracts", json=payload)
+
+    assert response.status_code == 201
+    assert response.json()["globalValueCents"] == 90_000_000_000
+
+
+def test_create_contract_rejects_value_above_the_limit(client):
+    payload = {
+        **VALID_PAYLOAD,
+        "sapNumber": "SAP-ACIMA",
+        "globalValueCents": 90_000_000_001,
+    }
+
+    response = client.post("/api/v1/contracts", json=payload)
+
+    assert response.status_code == 422
+
+
+def test_create_contract_accepts_supported_currencies(client):
+    for currency in ("USD", "EUR"):
+        payload = {
+            **VALID_PAYLOAD,
+            "sapNumber": f"SAP-{currency}",
+            "currency": currency,
+        }
+
+        response = client.post("/api/v1/contracts", json=payload)
+
+        assert response.status_code == 201
+        assert response.json()["currency"] == currency
