@@ -2,7 +2,16 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -47,7 +56,7 @@ class Contract(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     sap_number: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     object: Mapped[str] = mapped_column(String(500))
-    global_value_cents: Mapped[int] = mapped_column(Integer)
+    global_value_cents: Mapped[int] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(String(3), default="BRL")
     manager_name: Mapped[str] = mapped_column(String(120))
     admin_inspector: Mapped[str | None] = mapped_column(String(120))
