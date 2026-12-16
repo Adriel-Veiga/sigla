@@ -98,6 +98,5 @@ def test_upgrade_backfills_inspectors_and_measurement_substeps(tmp_path):
         ("MEASUREMENT", "RM", "PENDING"),
         ("MEASUREMENT", "NL", "PENDING"),
         ("POST_MEASUREMENT", "NL_APPROVAL", "PENDING"),
-        ("POST_MEASUREMENT", "PAYMENT_RELEASE", "PENDING"),
         ("POST_MEASUREMENT", "SUPPLIER_DOCUMENTS", "PENDING"),
     ]

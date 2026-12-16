@@ -20,7 +20,6 @@ class SubstepKey(StrEnum):
     RM = "RM"
     NL = "NL"
     NL_APPROVAL = "NL_APPROVAL"
-    PAYMENT_RELEASE = "PAYMENT_RELEASE"
     SUPPLIER_DOCUMENTS = "SUPPLIER_DOCUMENTS"
 
 
@@ -52,7 +51,6 @@ SUBSTEP_ORDER: dict[StepKey, tuple[SubstepKey, ...]] = {
     ),
     StepKey.POST_MEASUREMENT: (
         SubstepKey.NL_APPROVAL,
-        SubstepKey.PAYMENT_RELEASE,
         SubstepKey.SUPPLIER_DOCUMENTS,
     ),
 }
@@ -63,6 +61,5 @@ SUBSTEP_LABELS: dict[SubstepKey, str] = {
     SubstepKey.RM: "RM",
     SubstepKey.NL: "NL",
     SubstepKey.NL_APPROVAL: "Aprovação de NL pelo gerente",
-    SubstepKey.PAYMENT_RELEASE: "Liberação de pagamento para os funcionários",
     SubstepKey.SUPPLIER_DOCUMENTS: "Envio de documento para os fornecedores",
 }

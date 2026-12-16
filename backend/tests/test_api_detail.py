@@ -289,7 +289,7 @@ def test_cycle_substeps_only_accept_done_or_pending(client):
     assert response.status_code == 422
 
 
-def test_post_measurement_step_has_the_payment_actions(client):
+def test_post_measurement_step_has_the_follow_up_actions(client):
     contract = create_contract(client)
     detail = client.get(f"/api/v1/contracts/{contract['id']}").json()
 
@@ -298,7 +298,6 @@ def test_post_measurement_step_has_the_payment_actions(client):
     assert step["label"] == "Aprovação de NL e pagamento"
     assert [substep["key"] for substep in step["substeps"]] == [
         "NL_APPROVAL",
-        "PAYMENT_RELEASE",
         "SUPPLIER_DOCUMENTS",
     ]
     assert "APPROVAL" not in [item["key"] for item in detail["cycle"]["steps"]]
