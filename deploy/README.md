@@ -4,6 +4,9 @@ Este guia publica o SIGLA num servidor Linux com **domínio, HTTPS e backup**, u
 **SQLite** no próprio servidor. É o caminho mais simples para uma única pessoa: não
 exige Docker nem PostgreSQL.
 
+> Se você prefere um plano gratuito sem administrar servidor, veja
+> [`render.md`](render.md): Render + Supabase (Postgres).
+
 > Substitua `sigla.exemplo.gov.br` pelo seu domínio e `<URL-DO-REPOSITORIO>` pelo
 > endereço do repositório Git. O DNS do domínio precisa apontar para o IP do servidor
 > antes do passo do Certbot.

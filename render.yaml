@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: sigla
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -e backend && cd frontend && npm ci && npm run build
+    startCommand: cd backend && python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: SIGLA_SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SIGLA_DATABASE_URL
+        sync: false
