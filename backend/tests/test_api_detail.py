@@ -1,4 +1,5 @@
 from app.domain.cycle_steps import STEP_ORDER
+from app.models import CycleSubstep
 
 PAYLOAD = {
     "sapNumber": "SAP-DETAIL-1",
@@ -301,6 +302,34 @@ def test_post_measurement_step_has_the_follow_up_actions(client):
         "SUPPLIER_DOCUMENTS",
     ]
     assert "APPROVAL" not in [item["key"] for item in detail["cycle"]["steps"]]
+
+
+def test_detail_ignores_obsolete_payment_release_substep(client, session_factory):
+    contract = create_contract(client)
+    detail = client.get(f"/api/v1/contracts/{contract['id']}").json()
+
+    with session_factory() as session:
+        session.add(
+            CycleSubstep(
+                cycle_id=detail["cycle"]["id"],
+                step_key="POST_MEASUREMENT",
+                key="PAYMENT_RELEASE",
+                position=99,
+                status="PENDING",
+            )
+        )
+        session.commit()
+
+    response = client.get(f"/api/v1/contracts/{contract['id']}")
+
+    assert response.status_code == 200
+    step = next(
+        item for item in response.json()["cycle"]["steps"] if item["key"] == "POST_MEASUREMENT"
+    )
+    assert [substep["key"] for substep in step["substeps"]] == [
+        "NL_APPROVAL",
+        "SUPPLIER_DOCUMENTS",
+    ]
 
 
 def test_technical_inspectors_reject_blank_names(client):

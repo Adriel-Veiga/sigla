@@ -100,3 +100,55 @@ def test_upgrade_backfills_inspectors_and_measurement_substeps(tmp_path):
         ("POST_MEASUREMENT", "NL_APPROVAL", "PENDING"),
         ("POST_MEASUREMENT", "SUPPLIER_DOCUMENTS", "PENDING"),
     ]
+
+
+def test_cleanup_removes_obsolete_payment_release_substep(tmp_path):
+    db_path = tmp_path / "obsolete.db"
+    url = f"sqlite:///{db_path}"
+
+    run_alembic(url, "upgrade", "e6ac72e532bd")
+    now = datetime.now(UTC).isoformat()
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "insert into contracts (sap_number, object, global_value_cents, currency,"
+            " manager_name, technical_inspectors, sms_required, expected_headcount,"
+            " is_active, created_at, updated_at) values (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                "SAP-OBSOLETO",
+                "Contrato com subitem obsoleto",
+                1000,
+                "BRL",
+                "Gerente",
+                "[]",
+                0,
+                0,
+                1,
+                now,
+                now,
+            ),
+        )
+        contract_id = conn.execute("select id from contracts").fetchone()[0]
+        conn.execute(
+            "insert into cycles (contract_id, competence, due_date, nf_protocol_pending,"
+            " performance_form_done, sms_compliance_ok, created_at) values (?,?,?,?,?,?,?)",
+            (contract_id, "2026-12", "2027-01-10", 0, 0, None, now),
+        )
+        cycle_id = conn.execute("select id from cycles").fetchone()[0]
+        for position, key in enumerate(
+            ("NL_APPROVAL", "PAYMENT_RELEASE", "SUPPLIER_DOCUMENTS")
+        ):
+            conn.execute(
+                "insert into cycle_substeps (cycle_id, step_key, key, position, status)"
+                " values (?,?,?,?,?)",
+                (cycle_id, "POST_MEASUREMENT", key, position, "PENDING"),
+            )
+        conn.commit()
+
+    run_alembic(url, "upgrade", "head")
+
+    with sqlite3.connect(db_path) as conn:
+        substeps = conn.execute(
+            "select key from cycle_substeps order by position"
+        ).fetchall()
+
+    assert substeps == [("NL_APPROVAL",), ("SUPPLIER_DOCUMENTS",)]

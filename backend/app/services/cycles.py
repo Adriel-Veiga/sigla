@@ -157,9 +157,14 @@ def update_cycle_substep(
 
 
 def to_cycle_out(cycle: Cycle) -> CycleOut:
-    substeps_by_step: dict[str, list[CycleSubstep]] = {}
+    substeps_by_step: dict[str, list[tuple[SubstepKey, CycleSubstep]]] = {}
     for substep in sorted(cycle.substeps, key=lambda item: item.position):
-        substeps_by_step.setdefault(substep.step_key, []).append(substep)
+        try:
+            substep_key = SubstepKey(substep.key)
+        except ValueError:
+            # Subitens de versões antigas da esteira ficam fora da resposta.
+            continue
+        substeps_by_step.setdefault(substep.step_key, []).append((substep_key, substep))
 
     return CycleOut(
         id=cycle.id,
@@ -178,13 +183,13 @@ def to_cycle_out(cycle: Cycle) -> CycleOut:
                 note=step.note,
                 substeps=[
                     CycleSubstepOut(
-                        key=substep.key,
-                        label=SUBSTEP_LABELS[SubstepKey(substep.key)],
+                        key=substep_key,
+                        label=SUBSTEP_LABELS[substep_key],
                         position=substep.position,
                         status=substep.status,
                         completed_at=substep.completed_at,
                     )
-                    for substep in substeps_by_step.get(step.key, [])
+                    for substep_key, substep in substeps_by_step.get(step.key, [])
                 ],
             )
             for step in cycle.steps
